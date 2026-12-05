@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             ProductSeeder::class,
             SampleShopSeeder::class,
+            BannerAndAdSeeder::class,
         ]);
 
         if (config('scout.driver') === 'meilisearch') {
