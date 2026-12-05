@@ -69,7 +69,7 @@
 <body class="bg-fk-bg text-fk-ink font-body antialiased min-h-screen flex flex-col">
 
     <!-- Flipkart-Style Crisp White Top Header -->
-    <header class="sticky top-0 z-40 bg-white border-b border-fk-border">
+    <header class="sticky top-0 z-40 bg-white border-b border-fk-border shadow-[0_1px_3px_0_rgba(0,0,0,0.06)]">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-6">
             <!-- Brand Wordmark -->
             <a href="{{ route('web.home') }}" class="flex flex-col leading-none shrink-0 group">
@@ -79,34 +79,53 @@
                 </span>
             </a>
 
-            <!-- Flipkart-Style Soft Blue Search Input -->
+            <!-- Flipkart-Style Soft Blue Search Input with Live Autocomplete -->
             @hasSection('header_search')
                 @yield('header_search')
             @else
-                <div class="flex-1 max-w-2xl">
+                <div class="flex-1 max-w-2xl relative" x-data="{ q: @js(request('q', '')), items: [], open: false, async suggest() { if (this.q.trim().length < 2) { this.items = []; return; } try { const r = await fetch('/api/search/suggest?q=' + encodeURIComponent(this.q.trim())); const j = await r.json(); this.items = j.data || []; this.open = this.items.length > 0; } catch (_) {} } }">
                     <form action="{{ route('web.search') }}" method="GET" role="search"
-                          class="flex items-center w-full h-10 rounded-lg bg-[#F0F5FF] px-3 gap-2.5 focus-within:ring-1 focus-within:ring-fk-blue">
+                          class="flex items-center w-full h-10 rounded-lg bg-[#F0F5FF] px-3 gap-2.5 focus-within:ring-1 focus-within:ring-fk-blue focus-within:bg-white transition">
                         <i data-lucide="search" class="w-4 h-4 text-[#717478] shrink-0"></i>
-                        <input type="search" name="q" value="{{ request('q') }}"
+                        <input type="search" name="q" x-model="q" @input.debounce.250ms="suggest()" @focus="open = items.length > 0"
                                placeholder="Search for Products, Brands and Nearby Shops"
                                class="w-full border-0 bg-transparent p-0 text-sm text-fk-ink placeholder:text-[#717478] focus:ring-0 focus:outline-none">
                     </form>
+                    <div x-show="open && items.length > 0" @click.away="open = false" style="display:none;"
+                         class="absolute left-0 right-0 mt-1 bg-white border border-fk-border rounded-[4px] shadow-lg z-50 overflow-hidden">
+                        <template x-for="item in items" :key="item">
+                            <a :href="'/search?q=' + encodeURIComponent(item)"
+                               class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-fk-ink hover:bg-[#F0F5FF] border-b border-fk-border/50 last:border-0">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-fk-muted"></i>
+                                <span x-text="item"></span>
+                            </a>
+                        </template>
+                    </div>
                 </div>
             @endif
 
             <!-- Right Utility Actions -->
-            <nav aria-label="Primary navigation" class="flex items-center gap-4 sm:gap-6 shrink-0 text-sm font-medium text-fk-ink">
+            <nav aria-label="Primary navigation" class="flex items-center gap-3 sm:gap-5 shrink-0 text-sm font-medium text-fk-ink">
                 <button type="button" id="header-location-btn"
-                        class="hidden lg:inline-flex items-center gap-1.5 text-xs font-medium text-fk-ink hover:text-fk-blue">
-                    <i data-lucide="map-pin" class="w-4 h-4 text-fk-blue"></i>
+                        class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#F0F5FF] text-xs font-semibold text-fk-blue hover:bg-blue-100/70 transition">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                     <span id="header-location-label">Bengaluru</span>
                 </button>
 
-                <a href="{{ route('web.profile') }}"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded hover:bg-fk-blue hover:text-white transition">
-                    <i data-lucide="user-circle" class="w-4 h-4"></i>
-                    <span>Account</span>
-                </a>
+                <div class="relative group">
+                    <a href="{{ route('web.profile') }}"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] hover:bg-fk-blue hover:text-white transition">
+                        <i data-lucide="user-circle" class="w-4 h-4"></i>
+                        <span>Account</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                    </a>
+                    <div class="hidden group-hover:block absolute right-0 mt-0 w-48 bg-white border border-fk-border rounded-[4px] shadow-lg py-1 text-xs z-50">
+                        <a href="{{ route('web.profile') }}" class="block px-4 py-2 text-fk-ink hover:bg-[#F0F5FF]">My Profile</a>
+                        <a href="{{ route('web.orders') }}" class="block px-4 py-2 text-fk-ink hover:bg-[#F0F5FF]">Orders &amp; Pickups</a>
+                        <a href="{{ route('shopkeeper.login') }}" class="block px-4 py-2 text-fk-ink hover:bg-[#F0F5FF]">Shopkeeper Portal</a>
+                        <a href="{{ route('admin.login') }}" class="block px-4 py-2 text-fk-ink hover:bg-[#F0F5FF]">Admin Console</a>
+                    </div>
+                </div>
 
                 <a href="{{ route('web.orders') }}"
                    class="hidden sm:inline-flex items-center gap-1.5 hover:text-fk-blue transition">
