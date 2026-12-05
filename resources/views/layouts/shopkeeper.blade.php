@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Nearbi Shopkeeper')</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex">
     <aside class="w-64 bg-emerald-950 text-emerald-50 flex-shrink-0 flex flex-col">
@@ -29,8 +32,9 @@
             </a>
         </nav>
 
-        <div class="p-4 border-t border-emerald-900 text-xs text-emerald-200/80">
-            <div class="mb-2 font-medium text-white">{{ auth()->user()->name ?? 'Shopkeeper' }}</div>
+        <div class="p-4 border-t border-emerald-900 text-xs text-emerald-200/80 space-y-2">
+            <a href="{{ url('/') }}" class="block text-emerald-300 hover:underline">← Live Web Search</a>
+            <div class="font-medium text-white">{{ auth()->user()->name ?? 'Shopkeeper' }}</div>
             <form method="POST" action="{{ route('shopkeeper.logout') }}">
                 @csrf
                 <button type="submit" class="w-full text-left px-3 py-1.5 rounded bg-emerald-900 hover:bg-emerald-800 text-white">
