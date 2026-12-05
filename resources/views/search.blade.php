@@ -41,16 +41,35 @@
 @endsection
 
 @section('content')
-    <main class="flex-1 max-w-[1440px] w-full mx-auto p-2 sm:p-3 grid grid-cols-1 lg:grid-cols-12 gap-3"
+    <main class="flex-1 max-w-[1440px] w-full mx-auto p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-3"
           x-data="flipkartSearchMap()" x-init="init()">
 
-        <!-- LEFT: Flipkart Filters Panel (2 cols) -->
-        <aside aria-label="Filters" class="lg:col-span-2 bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] self-start">
+        <!-- Mobile & Tablet Search Bar (sm & md only; desktop uses top header) -->
+        <div class="lg:hidden bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] p-2.5">
+            <form @submit.prevent="search()" role="search"
+                  class="flex items-center w-full h-10 rounded-lg bg-[#F0F5FF] px-3 gap-2 focus-within:ring-1 focus-within:ring-fk-blue focus-within:bg-white transition">
+                <i data-lucide="search" class="w-4 h-4 text-[#717478] shrink-0"></i>
+                <input type="search" x-model="q"
+                       placeholder="Search products, brands & nearby shops..."
+                       class="w-full border-0 bg-transparent p-0 text-sm text-fk-ink placeholder:text-[#717478] focus:ring-0 focus:outline-none">
+                <button type="submit" class="px-3 py-1 rounded bg-fk-blue text-white text-xs font-bold shrink-0">
+                    Go
+                </button>
+            </form>
+        </div>
+
+        <!-- LEFT: Flipkart Filters Panel (2 cols, collapsible on sm/md) -->
+        <aside aria-label="Filters" x-data="{ filtersOpen: false }" class="lg:col-span-2 bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] self-start">
             <div class="px-4 py-3 border-b border-fk-border flex items-center justify-between">
-                <h2 class="text-base font-bold text-fk-ink">Filters</h2>
+                <button type="button" @click="filtersOpen = !filtersOpen" class="lg:pointer-events-none flex items-center gap-2 text-left">
+                    <h2 class="text-sm sm:text-base font-bold text-fk-ink">Filters</h2>
+                    <span class="lg:hidden text-[11px] font-semibold text-fk-blue" x-text="filtersOpen ? '(Hide)' : '(Show)'"></span>
+                </button>
                 <button type="button" @click="radius = 5; inStock = true; openNow = false; sort = 'price'; updateMapCenter(); search();"
                         class="text-[11px] font-semibold text-fk-blue uppercase">Clear All</button>
             </div>
+
+            <div class="lg:block" :class="filtersOpen ? 'block' : 'hidden'">
 
             <div class="p-4 border-b border-fk-border space-y-2">
                 <div class="flex items-center justify-between text-[11px] font-bold uppercase text-fk-ink tracking-wide">
@@ -76,6 +95,7 @@
                     <input type="checkbox" x-model="openNow" @change="search()" class="rounded-[2px] text-fk-blue">
                     <span>Open Now Only</span>
                 </label>
+            </div>
             </div>
         </aside>
 
@@ -215,7 +235,7 @@
 
         <!-- RIGHT: Interactive Leaflet Map (5 cols) -->
         <aside aria-label="Interactive neighbourhood map"
-               class="lg:col-span-5 relative bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] lg:sticky lg:top-[76px] min-h-[480px] lg:h-[calc(100vh-88px)] overflow-hidden">
+               class="lg:col-span-5 relative bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] lg:sticky lg:top-[76px] h-[340px] sm:h-[420px] lg:h-[calc(100vh-88px)] overflow-hidden">
             <div id="nearbi-map" class="w-full h-full z-10"></div>
 
             <!-- In-Built Route Banner -->

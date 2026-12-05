@@ -7,13 +7,13 @@
 @endpush
 
 @section('content')
-    <main class="flex-1 w-full py-4 px-4 sm:px-8 lg:px-12">
+    <main class="flex-1 w-full py-3 sm:py-4 px-3 sm:px-6 lg:px-12">
         <div class="max-w-[1440px] mx-auto space-y-3">
 
             <!-- Flipkart Signature Horizontal Category + Subcategory Strip (No X-Axis Overflow) -->
             <section aria-label="Categories" x-data="{ activeCat: null }" @mouseleave="activeCat = null"
                      class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] relative">
-                <div class="px-4 py-3 flex items-center justify-between gap-6 overflow-x-auto">
+                <div class="px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-6 overflow-x-auto">
                     @php
                         $iconMap = [
                             'groceries-staples' => 'shopping-basket',
@@ -27,11 +27,11 @@
                         ];
                     @endphp
                     @foreach ($categories as $cat)
-                        <div class="shrink-0 min-w-[88px] text-center"
+                        <div class="shrink-0 min-w-[72px] sm:min-w-[88px] text-center"
                              @mouseenter="activeCat = {{ $cat->children->isNotEmpty() ? $cat->id : 'null' }}">
                             <a href="{{ route('web.search', ['q' => Str::before($cat->name, ' '), 'category_id' => $cat->id]) }}"
                                class="flex flex-col items-center gap-1.5 group">
-                                <div class="w-12 h-12 rounded-full bg-[#F0F5FF] overflow-hidden flex items-center justify-center text-fk-blue group-hover:bg-fk-blue group-hover:text-white transition">
+                                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#F0F5FF] overflow-hidden flex items-center justify-center text-fk-blue group-hover:bg-fk-blue group-hover:text-white transition">
                                     @if ($cat->image)
                                         <img src="{{ $cat->image }}" alt="{{ $cat->name }}" class="w-full h-full object-cover">
                                     @else
@@ -75,23 +75,23 @@
                         @foreach ($banners as $idx => $banner)
                             <div x-show="slide === {{ $idx }}"
                                  style="background-color: {{ $banner->bg_color ?: '#2874F0' }};"
-                                 class="text-white px-6 sm:px-12 py-8 sm:py-10 grid grid-cols-1 md:grid-cols-12 items-center gap-6">
-                                <div class="md:col-span-7 space-y-2.5">
-                                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">{{ $banner->title }}</h1>
+                                 class="text-white px-4 sm:px-8 lg:px-12 py-5 sm:py-8 lg:py-10 grid grid-cols-1 md:grid-cols-12 items-center gap-4 sm:gap-6">
+                                <div class="md:col-span-7 space-y-2 sm:space-y-2.5">
+                                    <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight">{{ $banner->title }}</h1>
                                     @if ($banner->subtitle)
-                                        <p class="text-sm text-white/90 max-w-xl">{{ $banner->subtitle }}</p>
+                                        <p class="text-xs sm:text-sm text-white/90 max-w-xl">{{ $banner->subtitle }}</p>
                                     @endif
-                                    <div class="pt-2">
+                                    <div class="pt-1 sm:pt-2">
                                         <a href="{{ $banner->cta_url }}"
-                                           class="inline-block px-5 py-2 rounded-[2px] bg-fk-yellow text-fk-ink text-xs font-bold uppercase tracking-wide hover:bg-amber-300 transition">
+                                           class="inline-block px-4 sm:px-5 py-2 rounded-[2px] bg-fk-yellow text-fk-ink text-xs font-bold uppercase tracking-wide hover:bg-amber-300 transition">
                                             {{ $banner->cta_text }}
                                         </a>
                                     </div>
                                 </div>
-                                <div class="md:col-span-5 flex justify-end">
+                                <div class="md:col-span-5 flex justify-center md:justify-end">
                                     @if ($banner->image_url)
                                         <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}"
-                                             class="w-full max-w-sm h-44 sm:h-52 object-cover rounded-[4px] shadow-md border border-white/20">
+                                             class="w-full max-w-sm h-36 sm:h-44 lg:h-52 object-cover rounded-[4px] shadow-md border border-white/20">
                                     @endif
                                 </div>
                             </div>
@@ -114,19 +114,19 @@
             <!-- Top Deals Nearby + 2-Column Right Ad Card -->
             <section class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
                 <div class="{{ $rightAd ? 'lg:col-span-10' : 'lg:col-span-12' }} bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] flex flex-col">
-                    <div class="px-5 py-4 border-b border-fk-border flex items-center justify-between">
+                    <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-fk-border flex items-center justify-between">
                         <div>
-                            <h2 class="text-lg font-bold text-fk-ink">Top Deals Nearby</h2>
+                            <h2 class="text-base sm:text-lg font-bold text-fk-ink">Top Deals Nearby</h2>
                             <p class="text-xs text-fk-muted">Live discounts from verified shops around you</p>
                         </div>
                         <a href="{{ route('web.search', ['q' => 'Amul', 'sort' => 'price']) }}"
-                           class="w-7 h-7 rounded-full bg-fk-blue text-white flex items-center justify-center hover:bg-fk-blue-dark transition"
+                           class="w-7 h-7 rounded-full bg-fk-blue text-white flex items-center justify-center hover:bg-fk-blue-dark transition shrink-0"
                            aria-label="View all deals">
                             <i data-lucide="chevron-right" class="w-4 h-4"></i>
                         </a>
                     </div>
 
-                    <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
+                    <div class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 flex-1">
                         @forelse ($deals as $deal)
                             <x-product-card
                                 :product="$deal->product"
@@ -187,19 +187,19 @@
                 @endif
 
                 <div class="{{ $leftAd ? 'lg:col-span-10' : 'lg:col-span-12' }} bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] flex flex-col">
-                    <div class="px-5 py-4 border-b border-fk-border flex items-center justify-between">
+                    <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-fk-border flex items-center justify-between">
                         <div>
-                            <h2 class="text-lg font-bold text-fk-ink">Popular Products Near You</h2>
+                            <h2 class="text-base sm:text-lg font-bold text-fk-ink">Popular Products Near You</h2>
                             <p class="text-xs text-fk-muted">Click any item to compare prices across nearby stores</p>
                         </div>
                         <a href="{{ route('web.search', ['q' => 'Amul Butter']) }}"
-                           class="w-7 h-7 rounded-full bg-fk-blue text-white flex items-center justify-center hover:bg-fk-blue-dark transition"
+                           class="w-7 h-7 rounded-full bg-fk-blue text-white flex items-center justify-center hover:bg-fk-blue-dark transition shrink-0"
                            aria-label="Open map search">
                             <i data-lucide="chevron-right" class="w-4 h-4"></i>
                         </a>
                     </div>
 
-                    <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
+                    <div class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 flex-1">
                         @foreach ($products as $prod)
                             <x-product-card
                                 :product="$prod"
@@ -214,19 +214,19 @@
             <!-- Category-Wise Product Sections (Only categories with in-stock products) -->
             @foreach ($categorySections as $section)
                 <section class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px]">
-                    <div class="px-5 py-4 border-b border-fk-border flex items-center justify-between">
+                    <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-fk-border flex items-center justify-between">
                         <div>
-                            <h2 class="text-lg font-bold text-fk-ink">Best of {{ $section['category']->name }}</h2>
+                            <h2 class="text-base sm:text-lg font-bold text-fk-ink">Best of {{ $section['category']->name }}</h2>
                             <p class="text-xs text-fk-muted">In stock at nearby stores</p>
                         </div>
                         <a href="{{ route('web.search', ['q' => Str::before($section['category']->name, ' '), 'category_id' => $section['category']->id]) }}"
-                           class="w-7 h-7 rounded-full bg-fk-blue text-white flex items-center justify-center hover:bg-fk-blue-dark transition"
+                           class="w-7 h-7 rounded-full bg-fk-blue text-white flex items-center justify-center hover:bg-fk-blue-dark transition shrink-0"
                            aria-label="Explore {{ $section['category']->name }}">
                             <i data-lucide="chevron-right" class="w-4 h-4"></i>
                         </a>
                     </div>
 
-                    <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                         @foreach ($section['products'] as $prod)
                             <x-product-card
                                 :product="$prod"
@@ -240,12 +240,12 @@
 
             <!-- Verified Neighbourhood Shops -->
             <section class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px]">
-                <div class="px-5 py-4 border-b border-fk-border flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-fk-ink">Verified Neighbourhood Shops</h2>
-                    <a href="{{ route('web.search', ['q' => 'Amul']) }}" class="text-xs font-semibold text-fk-blue hover:underline">View on Map →</a>
+                <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-fk-border flex items-center justify-between">
+                    <h2 class="text-base sm:text-lg font-bold text-fk-ink">Verified Neighbourhood Shops</h2>
+                    <a href="{{ route('web.search', ['q' => 'Amul']) }}" class="text-xs font-semibold text-fk-blue hover:underline shrink-0">View on Map →</a>
                 </div>
 
-                <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                     @foreach ($shops as $shop)
                         <a href="{{ route('web.shop', $shop) }}"
                            class="border border-fk-border rounded-[4px] p-4 flex flex-col justify-between gap-2 hover:border-fk-blue hover:shadow-sm transition">

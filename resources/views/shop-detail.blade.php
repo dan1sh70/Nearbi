@@ -43,11 +43,11 @@
                         </span>
                         <span class="px-3 py-1 rounded-full bg-light-surface-container text-light-on-surface-variant text-xs font-semibold">Verified shop</span>
                     </div>
-                    <h1 class="font-headline text-3xl font-bold text-light-on-surface">{{ $shop->name }}</h1>
+                    <h1 class="font-headline text-2xl sm:text-3xl font-bold text-light-on-surface">{{ $shop->name }}</h1>
                     <p class="text-sm text-light-on-surface-variant">{{ $shop->description ?: "Verified local store in {$shop->city} with live shelf stock." }}</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4 py-3 border-y border-light-outline-variant/60 text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3 border-y border-light-outline-variant/60 text-sm">
                     <div>
                         <span class="text-xs font-semibold text-light-on-surface-variant">Address</span>
                         <div class="font-medium text-light-on-surface">{{ $shop->address }}, {{ $shop->city }}</div>
@@ -82,7 +82,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
                 @forelse ($listings as $listing)
                     <div class="flex flex-col rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 overflow-hidden h-full">
                         <a href="{{ route('web.product', $listing->product) }}" class="aspect-[4/3] bg-light-surface-container-low overflow-hidden relative flex items-center justify-center">

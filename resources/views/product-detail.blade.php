@@ -26,7 +26,7 @@
         </div>
 
         <!-- Product Overview: Image (5 cols) + Details & Mini Map (7 cols) -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
             <div class="lg:col-span-5">
                 <div class="aspect-[4/3] rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 overflow-hidden flex items-center justify-center">
                     @if ($product->images[0] ?? null)
@@ -49,7 +49,7 @@
                             <span>{{ $shopEntries->where('stock_status', '!=', 'out_of_stock')->count() }} shops in stock</span>
                         </span>
                     </div>
-                    <h1 class="font-headline text-3xl font-bold text-light-on-surface">
+                    <h1 class="font-headline text-2xl sm:text-3xl font-bold text-light-on-surface">
                         {{ $product->name }} {{ $product->unit ? "({$product->unit})" : '' }}
                     </h1>
                     @if ($product->description)
