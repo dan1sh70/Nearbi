@@ -98,10 +98,36 @@
                 </div>
             </div>
 
-            <!-- LOADING SKELETONS -->
-            <div x-show="loading" class="p-6 flex flex-col gap-4">
-                <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 animate-pulse h-28"></div>
-                <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 animate-pulse h-28"></div>
+            <!-- PROPER STITCH LOADING SKELETONS -->
+            <div x-show="loading" class="p-6 flex flex-col gap-5" aria-busy="true" aria-label="Loading nearby shops">
+                <div class="flex items-center gap-3 pb-3 border-b border-light-outline-variant/60 animate-pulse">
+                    <div class="w-12 h-12 rounded-md bg-light-surface-container-high shrink-0"></div>
+                    <div class="flex flex-col gap-2 flex-1">
+                        <div class="h-4 w-48 rounded-full bg-light-surface-container-high"></div>
+                        <div class="h-3 w-32 rounded-full bg-light-surface-container"></div>
+                    </div>
+                </div>
+                <template x-for="n in [1, 2, 3]" :key="n">
+                    <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 animate-pulse">
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="flex flex-col gap-2 flex-1">
+                                <div class="flex items-center gap-2">
+                                    <div class="h-4 w-40 rounded-full bg-light-surface-container-high"></div>
+                                    <div class="h-4 w-16 rounded-full bg-light-surface-container"></div>
+                                </div>
+                                <div class="h-3 w-56 rounded-full bg-light-surface-container"></div>
+                            </div>
+                            <div class="h-5 w-14 rounded-full bg-light-surface-container-high"></div>
+                        </div>
+                        <div class="flex items-center justify-between pt-3 border-t border-light-surface-container">
+                            <div class="h-3 w-28 rounded-full bg-light-surface-container"></div>
+                            <div class="flex gap-2">
+                                <div class="h-7 w-24 rounded-full bg-light-surface-container"></div>
+                                <div class="h-7 w-24 rounded-full bg-light-surface-container-high"></div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
             </div>
 
             <!-- LIVE RESULTS LIST -->
@@ -145,15 +171,19 @@
                                     </div>
                                 </div>
 
-                                <div class="flex items-center gap-3 shrink-0">
-                                    <div class="text-right">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <div class="text-right mr-1">
                                         <div class="font-title text-base font-bold text-light-on-surface tabular-nums" x-text="'₹' + shop.discounted_price"></div>
                                         <div x-show="shop.discounted_price < shop.price" class="text-xs text-light-on-surface-variant line-through tabular-nums" x-text="'₹' + shop.price"></div>
                                     </div>
-                                    <a :href="shop.directions_url" target="_blank" @click.stop
-                                       class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold transition"
-                                       :class="selectedShopId === shop.shop_id ? 'bg-light-primary text-light-on-primary' : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low'">
-                                        <span>Directions</span>
+                                    <button type="button" @click.stop="showInbuiltRoute(shop.shop_id, shop.name, shop.location.lat, shop.location.lng, shop.directions_url)"
+                                            class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition"
+                                            :class="selectedShopId === shop.shop_id ? 'bg-light-primary text-light-on-primary' : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low'">
+                                        <span>Route</span>
+                                    </button>
+                                    <a :href="shop.directions_url" target="_blank" @click.stop title="Navigate in Google Maps"
+                                       class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-xs font-semibold text-light-on-surface hover:border-light-primary">
+                                        <span>G-Maps ↗</span>
                                     </a>
                                 </div>
                             </article>
@@ -186,10 +216,27 @@
             </div>
         </section>
 
-        <!-- RIGHT COLUMN: Interactive Leaflet Map (7 cols) -->
+        <!-- RIGHT COLUMN: Interactive Leaflet Map with In-Built Directions (7 cols) -->
         <aside aria-label="Interactive neighbourhood map"
                class="lg:col-span-7 relative bg-light-surface-container-low lg:sticky lg:top-[61px] min-h-[520px] lg:h-[calc(100vh-61px)] overflow-hidden">
             <div id="nearbi-map" class="w-full h-full z-10"></div>
+
+            <!-- Floating In-Built Route Banner -->
+            <div x-show="activeRoute" style="display: none;"
+                 class="absolute top-4 left-4 right-4 sm:right-auto sm:w-96 z-20 rounded-xl bg-light-surface-container-lowest/95 backdrop-blur border border-light-primary/30 shadow-lg p-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="text-xs font-semibold text-light-primary uppercase tracking-wide">In-built Route</div>
+                    <div class="font-title text-sm font-bold text-light-on-surface truncate" x-text="activeRoute?.name"></div>
+                    <div class="text-xs text-light-on-surface-variant tabular-nums" x-text="activeRoute?.summary"></div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a :href="activeRoute?.googleMapsUrl" target="_blank"
+                       class="px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary text-xs font-semibold hover:bg-light-primary-container">
+                        Google Maps ↗
+                    </a>
+                    <button type="button" @click="clearRoute()" class="p-1 text-light-on-surface-variant hover:text-light-on-surface text-lg leading-none">&times;</button>
+                </div>
+            </div>
 
             <!-- Map Legend -->
             <div class="absolute bottom-5 left-5 z-20 px-3 py-1.5 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant shadow-sm flex items-center gap-3 text-xs font-semibold text-light-on-surface-variant">
@@ -219,8 +266,10 @@
             totalProducts: 0,
             markersCount: 0,
             selectedShopId: null,
+            activeRoute: null,
             map: null,
             markerLayer: null,
+            routeLayer: null,
             radiusCircle: null,
             centerMarker: null,
             leafletMarkers: {},
@@ -232,12 +281,18 @@
                     maxZoom: 19,
                 }).addTo(this.map);
                 this.markerLayer = L.layerGroup().addTo(this.map);
+                this.routeLayer = L.layerGroup().addTo(this.map);
                 this.updateMapCenter();
                 this.search();
 
                 window.addEventListener('nearbi-search-submit', (e) => {
                     this.q = e.detail;
                     this.search();
+                });
+
+                window.addEventListener('nearbi-show-route', (e) => {
+                    const d = e.detail;
+                    this.showInbuiltRoute(d.shopId, d.name, d.lat, d.lng, d.googleMapsUrl);
                 });
 
                 document.getElementById('header-location-btn')?.addEventListener('click', () => this.useGps());
@@ -282,6 +337,7 @@
             async search() {
                 if (!this.q || !this.q.trim()) return;
                 this.loading = true;
+                this.clearRoute();
                 try {
                     const params = new URLSearchParams({
                         q: this.q.trim(),
@@ -327,16 +383,19 @@
                         iconAnchor: [40, 14],
                     });
 
+                    const gMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;
+                    const safeName = String(m.name).replace(/'/g, "\\'");
                     const popupHtml = `
-                        <div style="min-width:190px;font-family:Inter,sans-serif;">
+                        <div style="min-width:200px;font-family:Inter,sans-serif;">
                             <div style="font-weight:700;font-size:14px;color:#191B23;">${m.name}</div>
                             <div style="font-size:12px;color:#434655;margin:3px 0;">${m.distance_km} km · ₹${m.discounted_price}</div>
                             <div style="font-size:11px;font-weight:600;color:${m.is_open_now ? '#15803D' : '#BA1A1A'};margin-bottom:8px;">
                                 ${m.is_open_now ? 'Open now' : 'Closed'}
                             </div>
-                            <div style="display:flex;gap:6px;">
-                                <a href="/shops/${m.shop_id}" style="padding:4px 10px;border:1px solid #C3C6D7;border-radius:9999px;font-size:11px;font-weight:600;color:#191B23;text-decoration:none;">View shop</a>
-                                <a href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}" target="_blank" style="padding:4px 10px;background:#004AC6;border-radius:9999px;font-size:11px;font-weight:600;color:#fff;text-decoration:none;">Directions</a>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <button onclick="window.dispatchEvent(new CustomEvent('nearbi-show-route',{detail:{shopId:${m.shop_id},name:'${safeName}',lat:${m.lat},lng:${m.lng},googleMapsUrl:'${gMapsUrl}'}}))"
+                                        style="padding:4px 10px;background:#004AC6;border:none;border-radius:9999px;font-size:11px;font-weight:600;color:#fff;cursor:pointer;">Show Route</button>
+                                <a href="${gMapsUrl}" target="_blank" style="padding:4px 10px;border:1px solid #C3C6D7;border-radius:9999px;font-size:11px;font-weight:600;color:#191B23;text-decoration:none;">Google Maps ↗</a>
                             </div>
                         </div>
                     `;
@@ -350,6 +409,44 @@
                     });
                     this.leafletMarkers[m.shop_id] = marker;
                 });
+            },
+
+            async showInbuiltRoute(shopId, name, destLat, destLng, googleMapsUrl) {
+                this.selectedShopId = shopId;
+                this.routeLayer.clearLayers();
+
+                let coords = [[this.lat, this.lng], [destLat, destLng]];
+                let summaryText = 'Direct route shown on map';
+
+                try {
+                    const url = `https://router.project-osrm.org/route/v1/foot/${this.lng},${this.lat};${destLng},${destLat}?overview=full&geometries=geojson`;
+                    const res = await fetch(url);
+                    const json = await res.json();
+                    if (json.routes && json.routes.length > 0) {
+                        const route = json.routes[0];
+                        coords = route.geometry.coordinates.map(([x, y]) => [y, x]);
+                        const km = (route.distance / 1000).toFixed(2);
+                        const mins = Math.max(1, Math.round(route.duration / 60));
+                        summaryText = `${km} km · ~${mins} min walk`;
+                    }
+                } catch (_) {
+                    // Fallback to direct line when offline
+                }
+
+                const line = L.polyline(coords, {
+                    color: '#004AC6',
+                    weight: 4,
+                    opacity: 0.85,
+                    dashArray: '8 6',
+                }).addTo(this.routeLayer);
+
+                this.map.fitBounds(line.getBounds().pad(0.25));
+                this.activeRoute = { name, summary: summaryText, googleMapsUrl };
+            },
+
+            clearRoute() {
+                this.activeRoute = null;
+                if (this.routeLayer) this.routeLayer.clearLayers();
             },
 
             highlightPin(shopId) {
