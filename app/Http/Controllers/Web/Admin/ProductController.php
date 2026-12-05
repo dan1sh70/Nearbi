@@ -44,6 +44,7 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:200'],
             'unit' => ['nullable', 'string', 'max:50'],
             'barcode' => ['nullable', 'string', 'max:100', 'unique:products,barcode'],
+            'image_url' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string'],
         ]);
 
@@ -56,7 +57,13 @@ class ProductController extends Controller
         }
 
         $product = Product::withoutSyncingToSearch(fn () => Product::create([
-            ...$data,
+            'category_id' => $data['category_id'],
+            'brand_id' => $data['brand_id'] ?? null,
+            'name' => $data['name'],
+            'unit' => $data['unit'] ?? null,
+            'barcode' => $data['barcode'] ?? null,
+            'description' => $data['description'] ?? null,
+            'images' => ! empty($data['image_url']) ? [$data['image_url']] : [],
             'slug' => $slug,
             'is_active' => true,
             'is_verified' => true,
@@ -77,9 +84,21 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:200'],
             'unit' => ['nullable', 'string', 'max:50'],
             'barcode' => ['nullable', 'string', 'max:100', 'unique:products,barcode,' . $product->id],
+            'image_url' => ['nullable', 'string', 'max:500'],
         ]);
 
-        Product::withoutSyncingToSearch(fn () => $product->update($data));
+        $updates = [
+            'category_id' => $data['category_id'],
+            'brand_id' => $data['brand_id'] ?? null,
+            'name' => $data['name'],
+            'unit' => $data['unit'] ?? null,
+            'barcode' => $data['barcode'] ?? null,
+        ];
+        if (array_key_exists('image_url', $data) && ! empty($data['image_url'])) {
+            $updates['images'] = [$data['image_url']];
+        }
+
+        Product::withoutSyncingToSearch(fn () => $product->update($updates));
         Cache::increment('nearbi_search_version');
         SyncProductToSearch::dispatch($product->id);
 
