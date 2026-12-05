@@ -407,8 +407,32 @@ class PortalController extends Controller
                     $brandId = $brand->id;
                 }
 
-                $category = Category::where('is_active', true)->orderBy('sort_order')->first()
-                    ?? Category::firstOrCreate(['slug' => 'general'], ['name' => 'General', 'is_active' => true]);
+                $rawCategory = trim((string) ($data['category'] ?? ''));
+                $rawCategory = trim((string) preg_replace('/^[a-z]{2}:/i', '', $rawCategory));
+                $rawCategory = trim((string) explode(',', $rawCategory)[0]);
+
+                $category = null;
+                if ($rawCategory !== '') {
+                    $catSlug = Str::slug($rawCategory);
+                    $category = Category::where('slug', $catSlug)
+                        ->orWhere('name', 'like', $rawCategory)
+                        ->orWhere('name', 'like', "%{$rawCategory}%")
+                        ->first();
+
+                    if (! $category) {
+                        $category = Category::create([
+                            'name' => Str::title($rawCategory),
+                            'slug' => $catSlug ?: 'cat-' . Str::random(5),
+                            'is_active' => true,
+                            'sort_order' => 99,
+                        ]);
+                    }
+                }
+
+                if (! $category) {
+                    $category = Category::where('is_active', true)->orderBy('sort_order')->first()
+                        ?? Category::firstOrCreate(['slug' => 'general'], ['name' => 'General', 'is_active' => true]);
+                }
 
                 $imageUrl = trim((string) ($data['image'] ?? '')) ?: null;
                 if ($request->hasFile('image_file')) {
@@ -490,6 +514,23 @@ class PortalController extends Controller
         SyncProductToSearch::dispatch((int) $listing->product_id);
 
         return back()->with('success', 'Draft product priced and published live!');
+    }
+
+    public function destroyListing(Request $request, ShopListing $listing): RedirectResponse
+    {
+        if ($listing->shop_id !== $request->user()->shop?->id) {
+            abort(403);
+        }
+
+        $productId = $listing->product_id;
+        $listing->delete();
+
+        Cache::increment('nearbi_search_version');
+        if ($productId) {
+            SyncProductToSearch::dispatch((int) $productId);
+        }
+
+        return back()->with('success', 'Product removed from your store.');
     }
 
     public function storeListing(Request $request): RedirectResponse

@@ -78,6 +78,8 @@ class BarcodeLookupService
                     if ($res instanceof \Illuminate\Http\Client\Response && $res->ok() && (int) $res->json('status') === 1) {
                         $p = $res->json('product', []);
                         $name = trim((string) ($p['product_name'] ?? $p['product_name_en'] ?? ''));
+                        $rawCat = (string) explode(',', (string) ($p['categories'] ?? ''))[0];
+                        $cleanCat = trim(preg_replace('/^[a-z]{2}:/i', '', trim($rawCat)));
                         if ($name !== '') {
                             return [
                                 'found' => true,
@@ -86,7 +88,7 @@ class BarcodeLookupService
                                 'barcode' => $code,
                                 'name' => $name,
                                 'brand' => trim((string) ($p['brands'] ?? '')) ?: null,
-                                'category' => trim((string) explode(',', (string) ($p['categories'] ?? ''))[0]) ?: null,
+                                'category' => $cleanCat ?: null,
                                 'unit' => trim((string) ($p['quantity'] ?? '')) ?: null,
                                 'description' => trim((string) ($p['generic_name'] ?? $p['ingredients_text'] ?? '')) ?: null,
                                 'image' => $p['image_front_url'] ?? $p['image_url'] ?? null,

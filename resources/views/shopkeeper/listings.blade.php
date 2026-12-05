@@ -107,7 +107,6 @@
                     @csrf
                     <input type="hidden" name="barcode" :value="product.barcode">
                     <input type="hidden" name="product_id" :value="product.product_id || ''">
-                    <input type="hidden" name="category" :value="product.category || ''">
                     <input type="hidden" name="description" :value="product.description || ''">
                     <input type="hidden" name="image" :value="product.image || ''">
                     <input type="hidden" name="save_as_draft" :value="saveAsDraft ? 1 : 0">
@@ -147,8 +146,13 @@
                                 <input type="text" name="unit" x-model="product.unit" placeholder="e.g. 172 pages / 200g"
                                        class="w-full px-3 py-1.5 text-xs border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
                             </div>
-                            <div class="flex items-end pb-1.5 text-xs text-[#878787]">
-                                Barcode: <strong class="font-mono text-[#212121] ml-1" x-text="product.barcode"></strong>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-[#878787] mb-1">Category (Auto)</label>
+                                <input type="text" name="category" x-model="product.category" placeholder="Auto-detected or type..."
+                                       class="w-full px-3 py-1.5 text-xs border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
+                            </div>
+                            <div class="sm:col-span-3 text-xs text-[#878787]">
+                                Barcode: <strong class="font-mono text-[#212121]" x-text="product.barcode"></strong>
                             </div>
                             <div x-show="product.description" class="sm:col-span-3 text-xs text-[#878787] line-clamp-2" x-text="product.description"></div>
                         </div>
@@ -249,6 +253,18 @@
                                         {{ $listing->discount_label }}
                                     </span>
                                 @endif
+
+                                <!-- Delete Listing Button -->
+                                <form method="POST" action="{{ route('shopkeeper.listings.destroy', $listing) }}"
+                                      onsubmit="return confirm('Remove this product from your store?')"
+                                      class="absolute top-2.5 right-2.5">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" aria-label="Delete {{ $listing->product?->name }}" title="Delete product"
+                                            class="w-7 h-7 rounded-full bg-white/90 hover:bg-rose-600 text-[#212121] hover:text-white shadow-sm flex items-center justify-center transition">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </form>
                             </div>
 
                             <!-- Card Body + Edit Price Option -->

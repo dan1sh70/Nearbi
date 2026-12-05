@@ -559,6 +559,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
             'barcode' => '3017620422003',
             'name' => 'Nutella Hazelnut Spread',
             'brand' => 'Ferrero',
+            'category' => 'Spreads',
             'unit' => '350 g',
             'description' => 'Cocoa hazelnut spread',
             'image' => 'https://images.openfoodfacts.org/nutella.jpg',
@@ -566,6 +567,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
         ])->assertRedirect();
 
         $listing = ShopListing::where('shop_id', $shop->id)->firstOrFail();
+        $this->assertEquals('Spreads', $listing->product->category->name);
         $this->assertTrue($listing->is_draft);
         $this->assertFalse($listing->is_active);
 
@@ -583,5 +585,10 @@ class ShopkeeperAndWebPortalTest extends TestCase
             ->assertOk()
             ->assertSee('Bulk Product Upload')
             ->assertSee('lg:h-screen lg:overflow-hidden');
+
+        $this->actingAs($sk)
+            ->delete("/shopkeeper/listings/{$listing->id}")
+            ->assertRedirect();
+        $this->assertDatabaseMissing('shop_listings', ['id' => $listing->id]);
     }
 }
