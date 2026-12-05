@@ -53,14 +53,21 @@
                                 <span class="px-2 py-0.5 text-xs rounded-full bg-rose-100 text-rose-800">Disabled</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3 text-right">
-                            <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}">
+                        <td class="px-4 py-3 text-right space-x-2">
+                            <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}" class="inline">
                                 @csrf
                                 @method('PATCH')
                                 <button type="submit" class="px-2.5 py-1 text-xs bg-slate-100 text-slate-700 rounded hover:bg-slate-200">
                                     {{ $user->is_active ? 'Deactivate' : 'Activate' }}
                                 </button>
                             </form>
+                            @if (! $user->isAdmin())
+                                <form method="POST" action="{{ route('admin.users.destroy', $user) }}" class="inline">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="px-2.5 py-1 text-xs bg-rose-50 text-rose-700 rounded hover:bg-rose-100">Delete</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @empty
