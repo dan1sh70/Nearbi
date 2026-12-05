@@ -1100,7 +1100,7 @@ services:
 - [x] **Phase 1:** Database, models, seeders
 - [x] **Phase 2:** Auth & RoleMiddleware
 - [x] **Phase 3:** Shopkeeper shop & listings, Admin verification
-- [ ] **Phase 4:** Core search and location APIs
+- [x] **Phase 4:** Core search and location APIs
 - [ ] **Phase 5:** Bulk catalogue tools for shopkeepers
 - [ ] **Phase 6:** Admin management & search insights
 - [ ] **Phase 7:** Orders, cart & notifications

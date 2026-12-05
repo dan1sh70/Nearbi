@@ -2,9 +2,26 @@
 
 use App\Http\Controllers\Api\Admin\ShopVerificationController;
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\Shared\DiscoveryController;
+use App\Http\Controllers\Api\Shared\SearchController;
 use App\Http\Controllers\Api\Shopkeeper\ListingController;
 use App\Http\Controllers\Api\Shopkeeper\ShopController;
 use Illuminate\Support\Facades\Route;
+
+// Public discovery & search
+Route::get('/search', [SearchController::class, 'search']);
+Route::get('/search/suggest', [SearchController::class, 'suggest']);
+Route::get('/map/markers', [SearchController::class, 'markers']);
+
+Route::get('/products/{product}', [DiscoveryController::class, 'showProduct']);
+Route::get('/products/{product}/shops', [DiscoveryController::class, 'productShops']);
+
+Route::get('/shops/nearby', [DiscoveryController::class, 'nearbyShops']);
+Route::get('/shops/{shop}', [DiscoveryController::class, 'showShop']);
+Route::get('/shops/{shop}/listings', [DiscoveryController::class, 'shopListings']);
+
+Route::get('/categories', [DiscoveryController::class, 'categories']);
+Route::get('/brands', [DiscoveryController::class, 'brands']);
 
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
