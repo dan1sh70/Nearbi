@@ -11,17 +11,17 @@
     <a href="{{ route('web.product', $product) }}" class="flex flex-col h-full">
         <!-- Edge-to-Edge Lazy Image + Skeleton Shimmer + Top-Right Heart -->
         <div x-data="{ imgLoaded: false }"
-             class="relative aspect-[4/3] bg-[#F8F5F0] overflow-hidden flex items-center justify-center">
+            class="relative aspect-[4/3] bg-[#F8F5F0] overflow-hidden flex items-center justify-center">
             @if ($product->images[0] ?? null)
-                <div x-show="!imgLoaded" aria-hidden="true"
-                     class="absolute inset-0 bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 animate-pulse"></div>
-                <img src="{{ $product->images[0] }}" alt="{{ $product->name }}"
-                     loading="lazy" decoding="async"
-                     x-init="imgLoaded = $el.complete && $el.naturalWidth > 0"
-                     @load="imgLoaded = true"
-                     @error="imgLoaded = true"
-                     :class="imgLoaded ? 'opacity-100' : 'opacity-0'"
-                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+            <div x-show="!imgLoaded" aria-hidden="true"
+                class="absolute inset-0 bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 animate-pulse"></div>
+            <img src="{{ $product->images[0] }}" alt="{{ $product->name }}"
+                loading="lazy" decoding="async"
+                x-init="imgLoaded = $el.complete && $el.naturalWidth > 0"
+                     x-on:load="imgLoaded = true"
+                     x-on:error="imgLoaded = true"
+                :class="imgLoaded ? 'opacity-100' : 'opacity-0'"
+                class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
             @else
             <i data-lucide="package" class="w-10 h-10 text-slate-300"></i>
             @endif
