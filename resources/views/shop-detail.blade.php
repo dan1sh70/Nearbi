@@ -28,8 +28,9 @@
         <!-- Shop Hero Overview -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div class="lg:col-span-7">
-                <div class="h-72 rounded-xl overflow-hidden bg-light-surface-container-low border border-light-outline-variant/60">
+                <div class="relative h-72 rounded-xl overflow-hidden bg-light-surface-container-low border border-light-outline-variant/60">
                     <div id="shop-detail-map" class="w-full h-full z-10"></div>
+                    <div id="shop-route-info" class="hidden absolute top-3 left-3 z-20 px-3 py-1.5 rounded-full bg-light-surface-container-lowest/95 border border-light-primary/30 shadow text-xs font-semibold text-light-on-surface"></div>
                 </div>
             </div>
 
@@ -58,15 +59,15 @@
                 </div>
 
                 <div class="flex items-center gap-3 flex-wrap">
-                    <a href="{{ $shop->directions_url }}" target="_blank"
-                       class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container text-sm font-semibold transition">
+                    <button type="button" onclick="drawShopRoute()"
+                            class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container text-sm font-semibold transition">
                         <i data-lucide="navigation" class="w-4 h-4"></i>
-                        <span>Get directions</span>
-                    </a>
-                    <a href="{{ $shop->map_url }}" target="_blank"
+                        <span>Show route on map</span>
+                    </button>
+                    <a href="{{ $shop->directions_url }}" target="_blank"
                        class="inline-flex items-center gap-1.5 px-5 py-3 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low text-sm font-semibold text-light-on-surface transition">
                         <i data-lucide="map-pin" class="w-4 h-4"></i>
-                        <span>Google Maps</span>
+                        <span>Google Maps ↗</span>
                     </a>
                 </div>
             </div>
@@ -130,15 +131,42 @@
 
 @push('scripts')
 <script>
+    let shopMap, shopRouteLayer;
+    const shopLat = {{ (float) $shop->latitude }};
+    const shopLng = {{ (float) $shop->longitude }};
+    const sCenterLat = {{ (float) config('nearbi.seed.center_lat', 12.9716) }};
+    const sCenterLng = {{ (float) config('nearbi.seed.center_lng', 77.5946) }};
+
+    async function drawShopRoute(fromLat = sCenterLat, fromLng = sCenterLng) {
+        if (!shopMap || !shopRouteLayer) return;
+        shopRouteLayer.clearLayers();
+        L.circleMarker([fromLat, fromLng], { radius: 6, color: '#fff', fillColor: '#004AC6', fillOpacity: 1, weight: 2 }).addTo(shopRouteLayer).bindPopup('You');
+        let coords = [[fromLat, fromLng], [shopLat, shopLng]];
+        let summary = 'Direct route shown';
+        try {
+            const res = await fetch(`https://router.project-osrm.org/route/v1/foot/${fromLng},${fromLat};${shopLng},${shopLat}?overview=full&geometries=geojson`);
+            const json = await res.json();
+            if (json.routes && json.routes.length > 0) {
+                const r = json.routes[0];
+                coords = r.geometry.coordinates.map(([x, y]) => [y, x]);
+                summary = `${(r.distance / 1000).toFixed(2)} km · ~${Math.max(1, Math.round(r.duration / 60))} min walk`;
+            }
+        } catch (_) {}
+        const line = L.polyline(coords, { color: '#004AC6', weight: 4, dashArray: '8 6' }).addTo(shopRouteLayer);
+        shopMap.fitBounds(line.getBounds().pad(0.25));
+        const info = document.getElementById('shop-route-info');
+        info.textContent = summary;
+        info.classList.remove('hidden');
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-        const lat = {{ (float) $shop->latitude }};
-        const lng = {{ (float) $shop->longitude }};
-        const map = L.map('shop-detail-map').setView([lat, lng], 15);
+        shopMap = L.map('shop-detail-map').setView([shopLat, shopLng], 15);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors',
             maxZoom: 19,
-        }).addTo(map);
-        L.marker([lat, lng]).addTo(map).bindPopup(@json($shop->name)).openPopup();
+        }).addTo(shopMap);
+        shopRouteLayer = L.layerGroup().addTo(shopMap);
+        L.marker([shopLat, shopLng]).addTo(shopMap).bindPopup(@json($shop->name)).openPopup();
     });
 </script>
 @endpush
