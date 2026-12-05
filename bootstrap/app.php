@@ -23,7 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'shop.verified' => EnsureShopVerified::class,
         ]);
 
-        $middleware->redirectGuestsTo(fn (Request $request) => route('admin.login'));
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('shopkeeper*')
+            ? route('shopkeeper.login')
+            : route('admin.login'));
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->shouldRenderJsonWhen(function (Request $request, Throwable $e) {
