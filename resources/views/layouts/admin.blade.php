@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Nearbi Admin')</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex">
     <aside class="w-64 bg-slate-900 text-slate-100 flex-shrink-0 flex flex-col">
@@ -45,8 +48,9 @@
             </a>
         </nav>
 
-        <div class="p-4 border-t border-slate-800 text-xs text-slate-400">
-            <div class="mb-2 font-medium text-slate-200">{{ auth()->user()->name ?? 'Admin' }}</div>
+        <div class="p-4 border-t border-slate-800 text-xs text-slate-400 space-y-2">
+            <a href="{{ url('/') }}" class="block text-emerald-400 hover:underline">← Live Web Search</a>
+            <div class="font-medium text-slate-200">{{ auth()->user()->name ?? 'Admin' }}</div>
             <form method="POST" action="{{ route('admin.logout') }}">
                 @csrf
                 <button type="submit" class="w-full text-left px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">
