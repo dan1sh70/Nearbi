@@ -12,9 +12,12 @@
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex">
     <aside class="w-64 bg-emerald-950 text-emerald-50 flex-shrink-0 flex flex-col">
-        <div class="p-6 border-b border-emerald-900">
-            <a href="{{ route('shopkeeper.dashboard') }}" class="text-xl font-bold tracking-tight text-emerald-300">Nearbi Store</a>
-            <p class="text-xs text-emerald-300/70 mt-1">Shopkeeper Portal</p>
+        <div class="p-6 border-b border-emerald-900 flex items-center gap-3">
+            <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain">
+            <div>
+                <a href="{{ route('shopkeeper.dashboard') }}" class="text-xl font-bold tracking-tight text-emerald-300">Nearbi Store</a>
+                <p class="text-xs text-emerald-300/70 mt-0.5">Shopkeeper Portal</p>
+            </div>
         </div>
 
         <nav class="flex-1 p-4 space-y-1 text-sm">
