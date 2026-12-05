@@ -1,106 +1,361 @@
 @extends('layouts.shopkeeper')
 
-@section('title', 'My Shop — Nearbi Shopkeeper')
+@section('title', 'Overview — Nearbi Seller Hub')
 
 @section('content')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-bold text-slate-900">{{ $shop ? $shop->name : 'Register Your Shop' }}</h1>
-            <p class="text-sm text-slate-500">Store profile, interactive map pin, hours, and today's summary</p>
+    @php
+        $hour = now()->hour;
+        $greeting = $hour < 12 ? 'Good Morning' : ($hour < 17 ? 'Good Afternoon' : 'Good Evening');
+        $ownerFirstName = explode(' ', trim((string) (auth()->user()->name ?? 'Partner')))[0];
+    @endphp
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        <!-- Top Greeting Header (Saledash Style) -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-2">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900">{{ $greeting }}, {{ $ownerFirstName }}!</h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Here's what's happening with {{ $shop ? $shop->name : 'your store' }} today</p>
+            </div>
+
+            <div class="flex items-center gap-2.5 flex-wrap">
+                @if ($shop)
+                    <span class="px-3 py-1.5 text-xs rounded-full font-semibold border
+                        {{ $shop->is_verified ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700' }}">
+                        {{ $shop->is_verified ? 'Verified & Live' : 'Pending Admin Approval' }}
+                    </span>
+                @endif
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-medium text-slate-700">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>{{ now()->format('d M Y') }}</span>
+                </div>
+                <a href="{{ route('shopkeeper.orders') }}" aria-label="Pending orders"
+                   class="relative w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    @if ($stats['pending_orders'] > 0)
+                        <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                            {{ $stats['pending_orders'] }}
+                        </span>
+                    @endif
+                </a>
+            </div>
         </div>
+
         @if ($shop)
-            <span class="px-3 py-1 text-xs rounded-full font-semibold
-                {{ $shop->is_verified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                {{ $shop->is_verified ? 'Verified & Live' : 'Pending Admin Approval' }}
-            </span>
+            <!-- Row 1: 4 Minimal KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
+                        <i data-lucide="package" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs text-slate-500 font-medium">Total products</div>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['listings_count'] }}</span>
+                            <span class="text-[11px] font-semibold text-emerald-600">Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
+                        <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs text-slate-500 font-medium">Completed order</div>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['completed_orders'] }}</span>
+                            <span class="text-[11px] font-semibold text-emerald-600">+{{ $stats['total_orders'] }} total</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
+                        <i data-lucide="x-circle" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs text-slate-500 font-medium">Canceled order</div>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['cancelled_orders'] }}</span>
+                            <span class="text-[11px] font-semibold text-rose-500">{{ $stats['low_stock_count'] }} low stock</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
+                        <i data-lucide="award" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs text-slate-500 font-medium">Pending orders</div>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['pending_orders'] }}</span>
+                            <span class="text-[11px] font-semibold text-amber-600">Action needed</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Your Sales Report + Dual-Curve Chart -->
+            <section x-data="{ range: '7d' }" class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Your sales report</h2>
+                        <p class="text-xs text-slate-500">Look at your local store sales &amp; pickup orders</p>
+                    </div>
+                    <a href="{{ route('shopkeeper.orders') }}"
+                       class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                        Total Sales →
+                    </a>
+                </div>
+
+                <div class="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+                    <div class="lg:col-span-4 space-y-5">
+                        <div>
+                            <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums">
+                                ₹{{ number_format($stats['total_revenue'], 2) }}
+                            </div>
+                            <div class="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
+                                <span class="w-4 h-4 rounded-full bg-emerald-100 flex items-center justify-center text-[10px]">↑</span>
+                                <span>{{ $stats['total_orders'] }} orders · {{ $stats['listings_count'] }} live items</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 pt-2">
+                            @foreach (['1d', '7d', '30d', 'All'] as $tf)
+                                <button type="button" @click="range = '{{ $tf }}'"
+                                        :class="range === '{{ $tf }}' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'"
+                                        class="px-3 py-1 rounded-full text-xs font-semibold transition">
+                                    {{ $tf }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <!-- Clean SVG Sales & Orders Trend Chart -->
+                    <div class="lg:col-span-8 relative">
+                        <div class="relative h-44 w-full">
+                            <svg viewBox="0 0 600 160" class="w-full h-full overflow-visible" preserveAspectRatio="none">
+                                <defs>
+                                    <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.14"/>
+                                        <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M0,120 C50,90 95,70 150,82 C205,94 250,118 300,72 C350,26 405,45 450,85 C495,120 550,95 600,68 L600,160 L0,160 Z"
+                                      fill="url(#salesFill)"/>
+                                <path d="M0,120 C50,90 95,70 150,82 C205,94 250,118 300,72 C350,26 405,45 450,85 C495,120 550,95 600,68"
+                                      fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round"/>
+                                <path d="M0,105 C60,115 110,85 165,98 C220,112 270,88 325,95 C380,102 430,72 485,84 C540,96 570,112 600,98"
+                                      fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.75"/>
+                                <line x1="320" y1="15" x2="320" y2="155" stroke="#CBD5E1" stroke-dasharray="4 4"/>
+                                <circle cx="320" cy="54" r="5" fill="#1E293B" stroke="#FFFFFF" stroke-width="2.5"/>
+                            </svg>
+
+                            <!-- Dark Floating Tooltip Badge -->
+                            <div class="hidden sm:block absolute top-2 left-[55%] bg-[#131926] text-white rounded-xl px-3.5 py-2.5 shadow-lg text-[11px] space-y-1">
+                                <div class="font-semibold text-slate-200">{{ now()->format('d M Y') }}</div>
+                                <div class="text-slate-300 border-l-2 border-blue-400 pl-2">
+                                    <strong class="text-white">{{ $stats['total_orders'] }}</strong> Orders
+                                </div>
+                                <div class="text-slate-300 border-l-2 border-amber-400 pl-2">
+                                    <strong class="text-white">{{ $stats['listings_count'] }}</strong> Products
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 px-1">
+                            <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+                            <span class="font-bold text-slate-900">Now</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Row 3: Last Transactions + Congratulations Top Products Card -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5" x-data="{ txSearch: '' }">
+                <!-- Left: Last Transaction Table (7 cols) -->
+                <section class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col gap-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 class="text-base font-bold text-slate-900">Last transaction</h2>
+                        <div class="flex items-center gap-2">
+                            <div class="flex items-center h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 gap-2">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400"></i>
+                                <input type="search" x-model="txSearch" placeholder="Search order..."
+                                       class="border-0 bg-transparent p-0 text-xs text-slate-800 placeholder:text-slate-400 focus:ring-0 focus:outline-none w-32 sm:w-40">
+                            </div>
+                            <a href="{{ route('shopkeeper.orders') }}"
+                               class="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center">
+                                View All
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-400 font-medium">
+                                    <th class="py-2.5 pr-3">Order ID</th>
+                                    <th class="py-2.5 pr-3">Customer / Item</th>
+                                    <th class="py-2.5 pr-3">Date</th>
+                                    <th class="py-2.5 pr-3">Price</th>
+                                    <th class="py-2.5 text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                @forelse ($recentOrders as $order)
+                                    @php
+                                        $firstItem = $order->items->first()?->product?->name ?? ($order->customer?->name ?? 'Store Order');
+                                    @endphp
+                                    <tr x-show="txSearch.trim() === '' || '{{ strtolower($order->order_number . ' ' . $firstItem) }}'.includes(txSearch.toLowerCase())"
+                                        class="hover:bg-slate-50/80 transition">
+                                        <td class="py-3 pr-3 font-mono font-semibold text-slate-700">#{{ $order->order_number }}</td>
+                                        <td class="py-3 pr-3 font-medium text-slate-900 max-w-[160px] truncate">{{ $firstItem }}</td>
+                                        <td class="py-3 pr-3 text-slate-500 whitespace-nowrap">{{ $order->created_at->format('d/m/Y') }}</td>
+                                        <td class="py-3 pr-3 font-bold text-slate-900 tabular-nums">₹{{ number_format((float) $order->total_amount, 0) }}</td>
+                                        <td class="py-3 text-right">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize
+                                                {{ $order->status === 'completed' ? 'bg-emerald-50 text-emerald-700' : ($order->status === 'pending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700') }}">
+                                                {{ str_replace('_', ' ', $order->status) }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="py-8 text-center text-slate-400">
+                                            No orders yet. Once customers reserve items from your store, they will appear here.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Right: Top Products Showcase Card (5 cols) -->
+                <section x-data="{ idx: 0, total: {{ max(1, $topListings->count()) }} }"
+                         class="lg:col-span-5 rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between gap-4"
+                         style="background: linear-gradient(145deg, #F3F6FF 0%, #FFFFFF 55%, #FFF5EE 100%);">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Congratulations! 🎉</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Your top in-stock products ready for local buyers</p>
+                    </div>
+
+                    @if ($topListings->isNotEmpty())
+                        <div class="relative flex items-center justify-center py-2">
+                            <button type="button" @click="idx = (idx - 1 + total) % total" aria-label="Previous product"
+                                    class="w-7 h-7 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center text-slate-600 hover:text-slate-900 shrink-0">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+
+                            <div class="flex-1 px-4">
+                                @foreach ($topListings as $i => $item)
+                                    <div x-show="idx === {{ $i }}" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 text-center space-y-2">
+                                        <div class="aspect-[4/3] rounded-xl bg-[#F8F5F0] overflow-hidden flex items-center justify-center">
+                                            @if ($item->product?->images[0] ?? null)
+                                                <img src="{{ $item->product->images[0] }}" alt="{{ $item->product->name }}" class="w-full h-full object-cover">
+                                            @else
+                                                <i data-lucide="package" class="w-10 h-10 text-slate-300"></i>
+                                            @endif
+                                        </div>
+                                        <div class="text-xs font-bold text-slate-900 truncate">{{ $item->product?->name }}</div>
+                                        <div class="text-[11px] text-slate-500">
+                                            ₹{{ number_format((float) $item->discounted_price, 0) }} · {{ $item->stock_quantity }} in stock
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            <button type="button" @click="idx = (idx + 1) % total" aria-label="Next product"
+                                    class="w-7 h-7 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center text-slate-600 hover:text-slate-900 shrink-0">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    @else
+                        <div class="p-6 text-center text-xs text-slate-500 bg-white/80 rounded-xl border border-slate-200">
+                            Add products to your inventory to highlight top items here.
+                        </div>
+                    @endif
+
+                    <div class="text-center">
+                        <a href="{{ route('shopkeeper.listings') }}" class="text-xs font-semibold text-blue-600 hover:underline">
+                            Manage Inventory →
+                        </a>
+                    </div>
+                </section>
+            </div>
         @endif
-    </div>
 
-    @if ($shop)
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <div class="text-xs text-slate-500 uppercase">Listings</div>
-                <div class="text-2xl font-bold mt-1">{{ $stats['listings_count'] }}</div>
-            </div>
-            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <div class="text-xs text-slate-500 uppercase">Low Stock</div>
-                <div class="text-2xl font-bold text-amber-600 mt-1">{{ $stats['low_stock_count'] }}</div>
-            </div>
-            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <div class="text-xs text-slate-500 uppercase">Pending Orders</div>
-                <div class="text-2xl font-bold text-emerald-700 mt-1">{{ $stats['pending_orders'] }}</div>
-            </div>
-            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <div class="text-xs text-slate-500 uppercase">Total Orders</div>
-                <div class="text-2xl font-bold mt-1">{{ $stats['total_orders'] }}</div>
-            </div>
-        </div>
-    @endif
-
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6"
-         x-data="shopMapPicker({{ old('latitude', $shop?->latitude ?? config('nearbi.seed.center_lat', 12.9716)) }}, {{ old('longitude', $shop?->longitude ?? config('nearbi.seed.center_lng', 77.5946)) }})"
-         x-init="initMap()">
-        <h2 class="text-lg font-semibold text-slate-900 mb-4">Shop Details & Map Pin</h2>
-        <form method="POST" action="{{ route('shopkeeper.shop.save') }}" class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-sm">
-            @csrf
-            <div class="lg:col-span-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="md:col-span-2">
-                    <label class="block text-slate-700 font-medium mb-1">Shop Name</label>
-                    <input type="text" name="name" value="{{ old('name', $shop?->name) }}" required class="w-full px-3 py-2 border border-slate-300 rounded-xl">
-                </div>
-                <div>
-                    <label class="block text-slate-700 font-medium mb-1">Phone</label>
-                    <input type="text" name="phone" value="{{ old('phone', $shop?->phone) }}" required class="w-full px-3 py-2 border border-slate-300 rounded-xl">
-                </div>
-                <div>
-                    <label class="block text-slate-700 font-medium mb-1">City</label>
-                    <input type="text" name="city" value="{{ old('city', $shop?->city) }}" required class="w-full px-3 py-2 border border-slate-300 rounded-xl">
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-slate-700 font-medium mb-1">Address</label>
-                    <input type="text" name="address" value="{{ old('address', $shop?->address) }}" required class="w-full px-3 py-2 border border-slate-300 rounded-xl">
-                </div>
-                <div>
-                    <label class="block text-slate-700 font-medium mb-1">Latitude</label>
-                    <input type="number" step="any" name="latitude" x-model.number="lat" @change="syncMarker()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono text-xs">
-                </div>
-                <div>
-                    <label class="block text-slate-700 font-medium mb-1">Longitude</label>
-                    <input type="number" step="any" name="longitude" x-model.number="lng" @change="syncMarker()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono text-xs">
-                </div>
-                <div>
-                    <label class="block text-slate-700 font-medium mb-1">Opening Time</label>
-                    <input type="text" name="opening_time" value="{{ old('opening_time', $shop?->opening_time ?? '08:00:00') }}" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
-                </div>
-                <div>
-                    <label class="block text-slate-700 font-medium mb-1">Closing Time</label>
-                    <input type="text" name="closing_time" value="{{ old('closing_time', $shop?->closing_time ?? '22:00:00') }}" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
-                </div>
-                <div class="md:col-span-2 flex items-center gap-2 pt-1">
-                    <input type="checkbox" name="supports_ordering" value="1" id="supports_ordering"
-                           @checked(old('supports_ordering', $shop?->supports_ordering)) class="rounded border-slate-300 text-emerald-600">
-                    <label for="supports_ordering" class="text-slate-700">Accept online orders from Nearbi</label>
-                </div>
-                <div class="md:col-span-2">
-                    <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl">
-                        {{ $shop ? 'Update Shop' : 'Create Shop' }}
-                    </button>
-                </div>
+        <!-- Store Profile & Map Pin Settings -->
+        <section id="store-settings" class="bg-[#F9FAFB] rounded-2xl border border-slate-200/80 p-5 sm:p-6"
+                 x-data="shopMapPicker({{ old('latitude', $shop?->latitude ?? config('nearbi.seed.center_lat', 12.9716)) }}, {{ old('longitude', $shop?->longitude ?? config('nearbi.seed.center_lng', 77.5946)) }})"
+                 x-init="initMap()">
+            <div class="mb-4">
+                <h2 class="text-base font-bold text-slate-900">Shop Details &amp; Map Pin</h2>
+                <p class="text-xs text-slate-500">Keep your store hours, address, and exact GPS pin accurate for nearby buyers</p>
             </div>
 
-            <div class="lg:col-span-6 flex flex-col">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-medium text-slate-600">Click or drag pin on map to set exact shop location</span>
-                    <button type="button" @click="useMyLocation()" class="px-2.5 py-1 text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100">
-                        Use Current GPS
-                    </button>
+            <form method="POST" action="{{ route('shopkeeper.shop.save') }}" class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-sm">
+                @csrf
+                <div class="lg:col-span-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Shop Name</label>
+                        <input type="text" name="name" value="{{ old('name', $shop?->name) }}" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Phone</label>
+                        <input type="text" name="phone" value="{{ old('phone', $shop?->phone) }}" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                        <input type="text" name="city" value="{{ old('city', $shop?->city) }}" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Address</label>
+                        <input type="text" name="address" value="{{ old('address', $shop?->address) }}" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Latitude</label>
+                        <input type="number" step="any" name="latitude" x-model.number="lat" @change="syncMarker()" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Longitude</label>
+                        <input type="number" step="any" name="longitude" x-model.number="lng" @change="syncMarker()" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Opening Time</label>
+                        <input type="text" name="opening_time" value="{{ old('opening_time', $shop?->opening_time ?? '08:00:00') }}" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Closing Time</label>
+                        <input type="text" name="closing_time" value="{{ old('closing_time', $shop?->closing_time ?? '22:00:00') }}" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div class="md:col-span-2 flex items-center gap-2 pt-1">
+                        <input type="checkbox" name="supports_ordering" value="1" id="supports_ordering"
+                               @checked(old('supports_ordering', $shop?->supports_ordering)) class="rounded border-slate-300 text-blue-600">
+                        <label for="supports_ordering" class="text-xs text-slate-700">Accept online orders from Nearbi</label>
+                    </div>
+                    <div class="md:col-span-2">
+                        <button type="submit" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition">
+                            {{ $shop ? 'Update Shop' : 'Create Shop' }}
+                        </button>
+                    </div>
                 </div>
-                <div id="shop-picker-map" class="w-full h-80 rounded-xl border border-slate-200 z-10"></div>
-            </div>
-        </form>
+
+                <div class="lg:col-span-6 flex flex-col">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-medium text-slate-600">Click or drag pin on map to set exact shop location</span>
+                        <button type="button" @click="useMyLocation()" class="px-2.5 py-1 text-xs bg-white text-blue-600 border border-slate-200 rounded-lg hover:bg-slate-50 font-semibold">
+                            Use Current GPS
+                        </button>
+                    </div>
+                    <div id="shop-picker-map" class="w-full h-72 rounded-xl border border-slate-200 z-10"></div>
+                </div>
+            </form>
+        </section>
     </div>
 
     <script>
@@ -126,13 +381,13 @@
                     this.map.on('click', (e) => {
                         this.lat = Number(e.latlng.lat.toFixed(6));
                         this.lng = Number(e.latlng.lng.toFixed(6));
-                        this.marker.setLatLng([this.lat, this.lng]);
+                        this.syncMarker();
                     });
                 },
                 syncMarker() {
                     if (this.marker && this.map) {
                         this.marker.setLatLng([this.lat, this.lng]);
-                        this.map.setView([this.lat, this.lng]);
+                        this.map.setView([this.lat, this.lng], 15);
                     }
                 },
                 useMyLocation() {

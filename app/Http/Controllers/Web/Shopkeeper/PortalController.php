@@ -122,14 +122,27 @@ class PortalController extends Controller
     public function dashboard(Request $request): View
     {
         $shop = $request->user()->shop;
+        $ordersQuery = $shop ? $shop->orders() : null;
+
         $stats = [
             'listings_count' => $shop ? $shop->listings()->count() : 0,
             'low_stock_count' => $shop ? $shop->listings()->where('stock_quantity', '<=', 3)->count() : 0,
-            'pending_orders' => $shop ? $shop->orders()->where('status', 'pending')->count() : 0,
-            'total_orders' => $shop ? $shop->orders()->count() : 0,
+            'pending_orders' => $ordersQuery ? (clone $ordersQuery)->where('status', 'pending')->count() : 0,
+            'completed_orders' => $ordersQuery ? (clone $ordersQuery)->where('status', 'completed')->count() : 0,
+            'cancelled_orders' => $ordersQuery ? (clone $ordersQuery)->whereIn('status', ['cancelled', 'rejected'])->count() : 0,
+            'total_orders' => $ordersQuery ? (clone $ordersQuery)->count() : 0,
+            'total_revenue' => $ordersQuery ? (float) (clone $ordersQuery)->whereNotIn('status', ['cancelled', 'rejected'])->sum('total_amount') : 0.0,
         ];
 
-        return view('shopkeeper.dashboard', compact('shop', 'stats'));
+        $recentOrders = $shop
+            ? $shop->orders()->with(['items.product', 'customer'])->latest()->limit(6)->get()
+            : collect();
+
+        $topListings = $shop
+            ? $shop->listings()->with('product')->where('is_active', true)->orderByDesc('stock_quantity')->limit(3)->get()
+            : collect();
+
+        return view('shopkeeper.dashboard', compact('shop', 'stats', 'recentOrders', 'topListings'));
     }
 
     public function saveShop(Request $request): RedirectResponse

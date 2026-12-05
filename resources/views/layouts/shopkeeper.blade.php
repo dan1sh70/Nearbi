@@ -3,59 +3,133 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Nearbi Shopkeeper')</title>
+    <title>@yield('title', 'Nearbi Seller Hub')</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/nearbi-logo.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex">
-    <aside class="w-64 bg-emerald-950 text-emerald-50 flex-shrink-0 flex flex-col">
-        <div class="p-6 border-b border-emerald-900 flex items-center gap-3">
-            <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain">
+<body class="bg-[#FFFFFF] text-slate-900 min-h-screen flex flex-col lg:flex-row" x-data="{ mobileNavOpen: false }">
+
+    @php
+        $userShop = auth()->user()?->shop;
+        $pendingOrdersBadge = $userShop ? $userShop->orders()->where('status', 'pending')->count() : 0;
+    @endphp
+
+    <!-- Mobile Top Bar -->
+    <div class="lg:hidden flex items-center justify-between px-4 h-14 border-b border-slate-200 bg-[#F8F9FB] sticky top-0 z-30">
+        <a href="{{ route('shopkeeper.dashboard') }}" class="flex items-center gap-2">
+            <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-6 h-7 object-contain">
+            <span class="font-bold text-base text-slate-900">Nearbi Seller</span>
+        </a>
+        <button type="button" @click="mobileNavOpen = !mobileNavOpen" aria-label="Toggle sidebar"
+                class="p-2 rounded-lg text-slate-600 hover:bg-slate-200/60">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+    </div>
+
+    <!-- Mobile Backdrop -->
+    <div x-show="mobileNavOpen" @click="mobileNavOpen = false" style="display: none;"
+         class="lg:hidden fixed inset-0 bg-slate-900/40 z-40"></div>
+
+    <!-- Clean Light Sidebar (Saledash Style) -->
+    <aside :class="mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+           class="fixed lg:static inset-y-0 left-0 z-50 w-60 lg:w-64 bg-[#F7F8FA] border-r border-slate-200/80 flex-shrink-0 flex flex-col transition-transform duration-200">
+        <div class="px-5 h-16 flex items-center justify-between border-b border-slate-200/70">
+            <a href="{{ route('shopkeeper.dashboard') }}" class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shadow-xs">
+                    <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-5 h-6 object-contain">
+                </div>
+                <span class="text-base font-bold tracking-tight text-slate-900">Nearbi Seller</span>
+            </a>
+            <button type="button" @click="mobileNavOpen = false" class="lg:hidden text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+        </div>
+
+        <div class="flex-1 px-3.5 py-5 space-y-6 overflow-y-auto">
+            <!-- Main Menu -->
             <div>
-                <a href="{{ route('shopkeeper.dashboard') }}" class="text-xl font-bold tracking-tight text-emerald-300">Nearbi Store</a>
-                <p class="text-xs text-emerald-300/70 mt-0.5">Shopkeeper Portal</p>
+                <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Main Menu</div>
+                <nav class="space-y-1 text-[13px]">
+                    <a href="{{ route('shopkeeper.dashboard') }}"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.dashboard') ? 'bg-slate-200/75 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-200/40 hover:text-slate-900' }}">
+                        <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
+                        <span>Overview</span>
+                    </a>
+                    <a href="{{ route('shopkeeper.orders') }}"
+                       class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.orders') ? 'bg-slate-200/75 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-200/40 hover:text-slate-900' }}">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="shopping-cart" class="w-4 h-4 shrink-0"></i>
+                            <span>Orders</span>
+                        </span>
+                        @if ($pendingOrdersBadge > 0)
+                            <span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none">{{ $pendingOrdersBadge }}</span>
+                        @endif
+                    </a>
+                    <a href="{{ route('shopkeeper.listings') }}"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.listings') ? 'bg-slate-200/75 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-200/40 hover:text-slate-900' }}">
+                        <i data-lucide="tag" class="w-4 h-4 shrink-0"></i>
+                        <span>Products</span>
+                    </a>
+                    <a href="{{ route('shopkeeper.dashboard') }}#store-settings"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-200/40 hover:text-slate-900 transition">
+                        <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
+                        <span>Store &amp; Map Pin</span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Sales Channel -->
+            <div>
+                <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sales Channel</div>
+                <nav class="space-y-1 text-[13px]">
+                    <a href="{{ $userShop && $userShop->is_verified ? route('web.shop', $userShop) : route('web.home') }}"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-200/40 hover:text-slate-900 transition">
+                        <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
+                        <span>Online store</span>
+                    </a>
+                    <a href="{{ route('web.search') }}"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-200/40 hover:text-slate-900 transition">
+                        <i data-lucide="compass" class="w-4 h-4 shrink-0"></i>
+                        <span>Live Map Search</span>
+                    </a>
+                </nav>
             </div>
         </div>
 
-        <nav class="flex-1 p-4 space-y-1 text-sm">
-            <a href="{{ route('shopkeeper.dashboard') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('shopkeeper.dashboard') ? 'bg-emerald-700 text-white' : 'text-emerald-100/80 hover:bg-emerald-900' }}">
-                My Shop & Stats
-            </a>
-            <a href="{{ route('shopkeeper.listings') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('shopkeeper.listings') ? 'bg-emerald-700 text-white' : 'text-emerald-100/80 hover:bg-emerald-900' }}">
-                Inventory & Listings
-            </a>
-            <a href="{{ route('shopkeeper.orders') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('shopkeeper.orders') ? 'bg-emerald-700 text-white' : 'text-emerald-100/80 hover:bg-emerald-900' }}">
-                Orders
-            </a>
-        </nav>
-
-        <div class="p-4 border-t border-emerald-900 text-xs text-emerald-200/80 space-y-2">
-            <a href="{{ url('/') }}" class="block text-emerald-300 hover:underline">← Live Web Search</a>
-            <div class="font-medium text-white">{{ auth()->user()->name ?? 'Shopkeeper' }}</div>
+        <div class="p-4 border-t border-slate-200/80 text-xs space-y-2.5 bg-[#F3F4F6]">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center shrink-0">
+                    {{ strtoupper(substr(auth()->user()->name ?? 'SK', 0, 2)) }}
+                </div>
+                <div class="min-w-0">
+                    <div class="font-semibold text-slate-900 truncate">{{ auth()->user()->name ?? 'Shopkeeper' }}</div>
+                    <div class="text-[11px] text-slate-500 truncate">{{ auth()->user()->email ?? '' }}</div>
+                </div>
+            </div>
             <form method="POST" action="{{ route('shopkeeper.logout') }}">
                 @csrf
-                <button type="submit" class="w-full text-left px-3 py-1.5 rounded bg-emerald-900 hover:bg-emerald-800 text-white">
-                    Sign Out
+                <button type="submit"
+                        class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold transition">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span>Sign Out</span>
                 </button>
             </form>
         </div>
     </aside>
 
-    <main class="flex-1 p-8 overflow-y-auto">
-        @if (session('success'))
-            <div class="mb-6 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-                {{ session('success') }}
+    <!-- Main Workspace -->
+    <main class="flex-1 bg-white p-4 sm:p-6 lg:p-8 overflow-y-auto">
+        @if (session('success') || session('status'))
+            <div class="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium">
+                {{ session('success') ?? session('status') }}
             </div>
         @endif
 
         @if ($errors->any())
-            <div class="mb-6 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">
+            <div class="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm">
                 <ul class="list-disc pl-5 space-y-1">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -66,5 +140,11 @@
 
         @yield('content')
     </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
 </body>
 </html>
