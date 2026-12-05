@@ -59,7 +59,7 @@
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse ($products as $product)
-                    <tr x-data="{ merging: false }">
+                    <tr x-data="{ merging: false, editing: false }">
                         <td class="px-4 py-3">
                             <div class="font-medium text-slate-900">{{ $product->name }}</div>
                             <div class="text-xs text-slate-500">{{ $product->unit }}</div>
@@ -87,6 +87,10 @@
                                 </form>
                             @endif
 
+                            <button type="button" @click="editing = !editing" class="px-2.5 py-1 text-xs bg-blue-50 text-blue-700 rounded hover:bg-blue-100">
+                                Edit
+                            </button>
+
                             <button type="button" @click="merging = !merging" class="px-2.5 py-1 text-xs bg-slate-100 text-slate-700 rounded hover:bg-slate-200">
                                 Merge
                             </button>
@@ -96,6 +100,28 @@
                                 @method('DELETE')
                                 <button type="submit" class="px-2.5 py-1 text-xs bg-rose-50 text-rose-700 rounded hover:bg-rose-100">Delete</button>
                             </form>
+
+                            <div x-show="editing" class="mt-2 text-left">
+                                <form method="POST" action="{{ route('admin.products.update', $product) }}" class="grid grid-cols-2 md:grid-cols-6 gap-2">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="text" name="name" value="{{ $product->name }}" required class="px-2 py-1 text-xs border border-slate-300 rounded">
+                                    <input type="text" name="unit" value="{{ $product->unit }}" placeholder="Unit" class="px-2 py-1 text-xs border border-slate-300 rounded">
+                                    <input type="text" name="barcode" value="{{ $product->barcode }}" placeholder="Barcode" class="px-2 py-1 text-xs border border-slate-300 rounded">
+                                    <select name="category_id" required class="px-2 py-1 text-xs border border-slate-300 rounded">
+                                        @foreach ($categories as $cat)
+                                            <option value="{{ $cat->id }}" @selected($product->category_id === $cat->id)>{{ $cat->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    <select name="brand_id" class="px-2 py-1 text-xs border border-slate-300 rounded">
+                                        <option value="">No Brand</option>
+                                        @foreach ($brands as $brand)
+                                            <option value="{{ $brand->id }}" @selected($product->brand_id === $brand->id)>{{ $brand->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="px-2.5 py-1 text-xs bg-blue-600 text-white rounded">Save</button>
+                                </form>
+                            </div>
 
                             <div x-show="merging" class="mt-2 text-left">
                                 <form method="POST" action="{{ route('admin.products.merge', $product) }}" class="flex gap-2">
