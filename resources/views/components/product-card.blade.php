@@ -1,19 +1,19 @@
 @props([
-    'product',
-    'price' => null,
-    'mrp' => null,
-    'discountLabel' => null,
-    'shopName' => null,
-    'shopCount' => null,
+'product',
+'price' => null,
+'mrp' => null,
+'discountLabel' => null,
+'shopName' => null,
+'shopCount' => null,
 ])
 
 <div class="group rounded-xl bg-white border border-fk-border/70 shadow-[0_1px_4px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.08)] hover:border-fk-blue/40 transition flex flex-col overflow-hidden h-full text-left">
     <a href="{{ route('web.product', $product) }}" class="flex flex-col h-full">
-        <!-- Soft Warm Image Stage + Top-Right Heart -->
-        <div class="relative aspect-[4/3] bg-[#F8F5F0] overflow-hidden flex items-center justify-center p-2.5 sm:p-3">
+        <!-- Edge-to-Edge Image + Top-Right Heart -->
+        <div class="relative aspect-[4/3] bg-[#F8F5F0] overflow-hidden flex items-center justify-center">
             @if ($product->images[0] ?? null)
                 <img src="{{ $product->images[0] }}" alt="{{ $product->name }}"
-                     class="w-full h-full object-cover rounded-lg group-hover:scale-105 transition duration-300">
+                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
             @else
                 <i data-lucide="package" class="w-10 h-10 text-slate-300"></i>
             @endif
