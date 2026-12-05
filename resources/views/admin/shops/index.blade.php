@@ -33,7 +33,7 @@
                 @forelse ($shops as $shop)
                     <tr x-data="{ rejecting: false }">
                         <td class="px-4 py-3">
-                            <div class="font-medium text-slate-900">{{ $shop->name }}</div>
+                            <a href="{{ route('admin.shops.show', $shop) }}" class="font-medium text-emerald-700 hover:underline">{{ $shop->name }}</a>
                             <div class="text-xs text-slate-500">{{ $shop->address }}, {{ $shop->city }}</div>
                         </td>
                         <td class="px-4 py-3 text-slate-700">
