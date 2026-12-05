@@ -7,9 +7,14 @@ use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ShopVerificationController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\Customer\AddressController;
+use App\Http\Controllers\Api\Customer\CartController;
+use App\Http\Controllers\Api\Customer\OrderController;
 use App\Http\Controllers\Api\Shared\DiscoveryController;
+use App\Http\Controllers\Api\Shared\NotificationController;
 use App\Http\Controllers\Api\Shared\SearchController;
 use App\Http\Controllers\Api\Shopkeeper\ListingController;
+use App\Http\Controllers\Api\Shopkeeper\OrderManagementController;
 use App\Http\Controllers\Api\Shopkeeper\ShopController;
 use App\Http\Controllers\Api\Shopkeeper\UploadController;
 use Illuminate\Support\Facades\Route;
@@ -68,7 +73,37 @@ Route::prefix('shopkeeper')
 
             Route::get('/catalogue/search', [UploadController::class, 'catalogueSearch']);
             Route::post('/catalogue/propose', [UploadController::class, 'proposeProduct']);
+
+            Route::get('/orders', [OrderManagementController::class, 'index']);
+            Route::get('/orders/{order}', [OrderManagementController::class, 'show']);
+            Route::patch('/orders/{order}/status', [OrderManagementController::class, 'updateStatus']);
+            Route::patch('/orders/{order}/reject', [OrderManagementController::class, 'reject']);
         });
+    });
+
+Route::prefix('customer')
+    ->middleware(['auth:sanctum', 'role:customer'])
+    ->group(function () {
+        Route::get('/cart', [CartController::class, 'index']);
+        Route::post('/cart', [CartController::class, 'store']);
+        Route::put('/cart/{cartItem}', [CartController::class, 'update']);
+        Route::delete('/cart/{cartItem}', [CartController::class, 'destroy']);
+        Route::delete('/cart', [CartController::class, 'clear']);
+
+        Route::post('/orders', [OrderController::class, 'store']);
+        Route::get('/orders', [OrderController::class, 'index']);
+        Route::get('/orders/{order}', [OrderController::class, 'show']);
+        Route::delete('/orders/{order}', [OrderController::class, 'cancel']);
+
+        Route::get('/addresses', [AddressController::class, 'index']);
+        Route::post('/addresses', [AddressController::class, 'store']);
+        Route::put('/addresses/{address}', [AddressController::class, 'update']);
+        Route::delete('/addresses/{address}', [AddressController::class, 'destroy']);
+        Route::patch('/addresses/{address}/default', [AddressController::class, 'setDefault']);
+
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead']);
+        Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
     });
 
 Route::prefix('admin')
