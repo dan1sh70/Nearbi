@@ -83,6 +83,8 @@ class OpenFoodFactsService
             (array) config('services.openfoodfacts.fallback_sources', [])
         );
 
+        $attempts = [];
+
         foreach ($sources as $baseUrl) {
             $baseUrl = rtrim((string) $baseUrl, '/');
             if ($baseUrl === '') {
@@ -92,12 +94,22 @@ class OpenFoodFactsService
             $sourceName = $this->sourceNameFromUrl($baseUrl);
             $result = $this->fetchFromBaseUrl($baseUrl, $ean13, $sourceName);
 
-            if ($result->status !== 'not_found') {
-                return $result;
+            if ($result->status === 'found') {
+                $attempts[] = ['source' => $sourceName, 'status' => 'hit', 'reason' => 'matched'];
+
+                return $result->withAttempts($attempts);
             }
+
+            if ($result->status === 'error') {
+                $attempts[] = ['source' => $sourceName, 'status' => 'error', 'reason' => $result->error ?? 'service_unavailable'];
+
+                return $result->withAttempts($attempts);
+            }
+
+            $attempts[] = ['source' => $sourceName, 'status' => 'not_found', 'reason' => 'status_0_or_404'];
         }
 
-        return BarcodeLookupResult::notFound();
+        return BarcodeLookupResult::notFound(lookupAttempts: $attempts);
     }
 
     public function fetchFromBaseUrl(string $baseUrl, string $ean13, string $sourceName = 'openfoodfacts'): BarcodeLookupResult

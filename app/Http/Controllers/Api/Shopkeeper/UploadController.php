@@ -35,12 +35,14 @@ class UploadController extends Controller
         if ($result->status === 'error') {
             return response()->json([
                 'message' => 'Product lookup is temporarily unavailable. You can enter details manually.',
+                'lookup_attempts' => $result->lookupAttempts,
             ], 503);
         }
 
         if ($result->status === 'not_found') {
             return response()->json([
                 'message' => 'Product not found. You can create a new one.',
+                'lookup_attempts' => $result->lookupAttempts,
             ], 404);
         }
 
@@ -56,6 +58,7 @@ class UploadController extends Controller
                 'product' => new ProductResource($result->product),
                 'needs_review' => (bool) ($result->product->meta['needs_review'] ?? ! $result->product->is_verified),
                 'already_listed' => $alreadyListed,
+                'lookup_attempts' => $result->lookupAttempts,
             ]);
         }
 
@@ -67,6 +70,7 @@ class UploadController extends Controller
             'product' => $ext->toArray(),
             'needs_review' => $ext->needsReview || $categoryNeedsReview,
             'already_listed' => false,
+            'lookup_attempts' => $result->lookupAttempts,
         ]);
     }
 

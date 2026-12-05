@@ -43,4 +43,18 @@ return [
         ],
     ],
 
+    'upcitemdb' => [
+        'trial_url' => env('UPCITEMDB_TRIAL_URL', 'https://api.upcitemdb.com/prod/trial/lookup'),
+        'v1_url' => env('UPCITEMDB_V1_URL', 'https://api.upcitemdb.com/prod/v1/lookup'),
+        'key' => env('UPCITEMDB_KEY'),
+        'timeout' => (int) env('UPCITEMDB_TIMEOUT', 5),
+    ],
+
+    'web_search' => [
+        'enabled' => filter_var(env('WEB_SEARCH_FALLBACK', false), FILTER_VALIDATE_BOOLEAN),
+        'brave_url' => env('BRAVE_SEARCH_URL', 'https://api.search.brave.com/res/v1/web/search'),
+        'brave_key' => env('BRAVE_API_KEY'),
+        'timeout' => (int) env('BRAVE_TIMEOUT', 5),
+    ],
+
 ];
