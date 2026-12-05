@@ -265,6 +265,16 @@
             leafletMarkers: {},
 
             init() {
+                if (!@json(request()->has('lat') && request()->has('lng'))) {
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('nearbi_user_location') || 'null');
+                        if (saved && typeof saved.lat === 'number' && typeof saved.lng === 'number') {
+                            this.lat = saved.lat;
+                            this.lng = saved.lng;
+                        }
+                    } catch (e) {}
+                }
+
                 this.map = L.map('nearbi-map').setView([this.lat, this.lng], 13);
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     attribution: '&copy; OpenStreetMap contributors',
@@ -285,7 +295,14 @@
                     this.showInbuiltRoute(d.shopId, d.name, d.lat, d.lng, d.googleMapsUrl);
                 });
 
-                document.getElementById('header-location-btn')?.addEventListener('click', () => this.useGps());
+                window.addEventListener('nearbi-location-changed', (e) => {
+                    if (e.detail && typeof e.detail.lat === 'number' && typeof e.detail.lng === 'number') {
+                        this.lat = e.detail.lat;
+                        this.lng = e.detail.lng;
+                        this.updateMapCenter();
+                        this.search();
+                    }
+                });
             },
 
             updateMapCenter() {
