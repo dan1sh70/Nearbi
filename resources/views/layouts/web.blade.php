@@ -69,57 +69,70 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     @stack('head')
 </head>
-<body class="bg-fk-bg text-fk-ink font-body antialiased min-h-screen flex flex-col">
+<body class="bg-fk-bg text-fk-ink font-body antialiased min-h-screen flex flex-col pb-16 lg:pb-0">
 
     <!-- Flipkart-Style Crisp White Top Header -->
     <header class="sticky top-0 z-40 bg-white border-b border-fk-border shadow-[0_1px_3px_0_rgba(0,0,0,0.06)]">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-6">
+        <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-6">
             <!-- Brand Logo + Wordmark -->
-            <a href="{{ route('web.home') }}" class="flex items-center gap-2 shrink-0 group">
-                <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain">
-                <div class="flex flex-col leading-none">
-                    <span class="text-[22px] font-extrabold tracking-tight text-fk-ink">Nearbi</span>
-                    <span class="text-[10px] font-semibold italic text-fk-muted flex items-center gap-0.5">
-                        Explore <span class="text-fk-orange">Local</span>
-                    </span>
-                </div>
-            </a>
-
-            <!-- Flipkart-Style Soft Blue Search Input with Live Autocomplete -->
-            @hasSection('header_search')
-                @yield('header_search')
-            @else
-                <div class="flex-1 max-w-2xl relative" x-data="{ q: @js(request('q', '')), items: [], open: false, async suggest() { if (this.q.trim().length < 2) { this.items = []; return; } try { const r = await fetch('/api/search/suggest?q=' + encodeURIComponent(this.q.trim())); const j = await r.json(); this.items = j.data || []; this.open = this.items.length > 0; } catch (_) {} } }">
-                    <form action="{{ route('web.search') }}" method="GET" role="search"
-                          class="flex items-center w-full h-10 rounded-lg bg-[#F0F5FF] px-3 gap-2.5 focus-within:ring-1 focus-within:ring-fk-blue focus-within:bg-white transition">
-                        <i data-lucide="search" class="w-4 h-4 text-[#717478] shrink-0"></i>
-                        <input type="search" name="q" x-model="q" @input.debounce.250ms="suggest()" @focus="open = items.length > 0"
-                               placeholder="Search for Products, Brands and Nearby Shops"
-                               class="w-full border-0 bg-transparent p-0 text-sm text-fk-ink placeholder:text-[#717478] focus:ring-0 focus:outline-none">
-                    </form>
-                    <div x-show="open && items.length > 0" @click.away="open = false" style="display:none;"
-                         class="absolute left-0 right-0 mt-1 bg-white border border-fk-border rounded-[4px] shadow-lg z-50 overflow-hidden">
-                        <template x-for="item in items" :key="item">
-                            <a :href="'/search?q=' + encodeURIComponent(item)"
-                               class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-fk-ink hover:bg-[#F0F5FF] border-b border-fk-border/50 last:border-0">
-                                <i data-lucide="search" class="w-3.5 h-3.5 text-fk-muted"></i>
-                                <span x-text="item"></span>
-                            </a>
-                        </template>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="{{ route('web.home') }}" class="hidden lg:flex items-center gap-2 group">
+                    <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain">
+                    <div class="flex flex-col leading-none">
+                        <span class="text-[22px] font-extrabold tracking-tight text-fk-ink">Nearbi</span>
+                        <span class="text-[10px] font-semibold italic text-fk-muted flex items-center gap-0.5">
+                            Explore <span class="text-fk-orange">Local</span>
+                        </span>
+                    </div>
+                </a>
+                <div class="flex lg:hidden items-center gap-2">
+                    <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-7 h-8 object-contain">
+                    <div class="flex flex-col leading-none">
+                        <span class="text-[19px] font-extrabold tracking-tight text-fk-ink">Nearbi</span>
+                        <span class="text-[9px] font-semibold italic text-fk-muted flex items-center gap-0.5">
+                            Explore <span class="text-fk-orange">Local</span>
+                        </span>
                     </div>
                 </div>
-            @endif
+            </div>
+
+            <!-- Flipkart-Style Soft Blue Search Input (Desktop lg+ only; mobile/tablet use sticky bottom nav) -->
+            <div class="hidden lg:block flex-1 max-w-2xl">
+                @hasSection('header_search')
+                    @yield('header_search')
+                @else
+                    <div class="relative" x-data="{ q: @js(request('q', '')), items: [], open: false, async suggest() { if (this.q.trim().length < 2) { this.items = []; return; } try { const r = await fetch('/api/search/suggest?q=' + encodeURIComponent(this.q.trim())); const j = await r.json(); this.items = j.data || []; this.open = this.items.length > 0; } catch (_) {} } }">
+                        <form action="{{ route('web.search') }}" method="GET" role="search"
+                              class="flex items-center w-full h-10 rounded-lg bg-[#F0F5FF] px-3 gap-2.5 focus-within:ring-1 focus-within:ring-fk-blue focus-within:bg-white transition">
+                            <i data-lucide="search" class="w-4 h-4 text-[#717478] shrink-0"></i>
+                            <input type="search" name="q" x-model="q" @input.debounce.250ms="suggest()" @focus="open = items.length > 0"
+                                   placeholder="Search for Products, Brands and Nearby Shops"
+                                   class="w-full border-0 bg-transparent p-0 text-sm text-fk-ink placeholder:text-[#717478] focus:ring-0 focus:outline-none">
+                        </form>
+                        <div x-show="open && items.length > 0" @click.away="open = false" style="display:none;"
+                             class="absolute left-0 right-0 mt-1 bg-white border border-fk-border rounded-[4px] shadow-lg z-50 overflow-hidden">
+                            <template x-for="item in items" :key="item">
+                                <a :href="'/search?q=' + encodeURIComponent(item)"
+                                   class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-fk-ink hover:bg-[#F0F5FF] border-b border-fk-border/50 last:border-0">
+                                    <i data-lucide="search" class="w-3.5 h-3.5 text-fk-muted"></i>
+                                    <span x-text="item"></span>
+                                </a>
+                            </template>
+                        </div>
+                    </div>
+                @endif
+            </div>
 
             <!-- Right Utility Actions -->
             <nav aria-label="Primary navigation" class="flex items-center gap-3 sm:gap-5 shrink-0 text-sm font-medium text-fk-ink">
                 <button type="button" id="header-location-btn" onclick="window.nearbiLocationPicker?.open()"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#F0F5FF] text-xs font-semibold text-fk-blue hover:bg-blue-100/70 transition">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
-                    <span id="header-location-label">Bengaluru</span>
-                    <i data-lucide="chevron-down" class="w-3 h-3"></i>
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#F0F5FF] text-xs font-semibold text-fk-blue hover:bg-blue-100/70 transition max-w-[165px] sm:max-w-[220px]">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span id="header-location-label" class="truncate">Bengaluru</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 shrink-0"></i>
                 </button>
 
-                <div class="relative group">
+                <div class="hidden lg:block relative group">
                     <a href="{{ route('web.profile') }}"
                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] hover:bg-fk-blue hover:text-white transition">
                         <i data-lucide="user-circle" class="w-4 h-4"></i>
@@ -135,13 +148,13 @@
                 </div>
 
                 <a href="{{ route('web.orders') }}"
-                   class="hidden sm:inline-flex items-center gap-1.5 hover:text-fk-blue transition">
+                   class="hidden lg:inline-flex items-center gap-1.5 hover:text-fk-blue transition">
                     <i data-lucide="shopping-bag" class="w-4 h-4"></i>
                     <span>My Pickups</span>
                 </a>
 
                 <a href="{{ route('shopkeeper.login') }}"
-                   class="hidden md:inline-flex items-center gap-1.5 hover:text-fk-blue transition">
+                   class="hidden lg:inline-flex items-center gap-1.5 hover:text-fk-blue transition">
                     <i data-lucide="store" class="w-4 h-4"></i>
                     <span>Become a Seller</span>
                 </a>
@@ -189,40 +202,75 @@
         </div>
     </footer>
 
+    <!-- Sticky Bottom Navigation (sm & md screens only) -->
+    <nav id="mobile-bottom-nav" aria-label="Quick navigation"
+         class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-fk-border shadow-[0_-2px_10px_rgba(0,0,0,0.08)]">
+        <div class="grid grid-cols-3 h-14 max-w-md mx-auto">
+            <a href="{{ route('web.home') }}"
+               class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition {{ request()->routeIs('web.home') ? 'text-fk-blue' : 'text-fk-muted hover:text-fk-ink' }}">
+                @if (request()->routeIs('web.home'))
+                    <span class="absolute top-0 inset-x-6 h-0.5 bg-fk-blue rounded-b"></span>
+                @endif
+                <i data-lucide="home" class="w-5 h-5"></i>
+                <span>Home</span>
+            </a>
+
+            <a href="{{ route('web.search') }}"
+               class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition {{ request()->routeIs('web.search') ? 'text-fk-blue' : 'text-fk-muted hover:text-fk-ink' }}">
+                @if (request()->routeIs('web.search'))
+                    <span class="absolute top-0 inset-x-6 h-0.5 bg-fk-blue rounded-b"></span>
+                @endif
+                <i data-lucide="search" class="w-5 h-5"></i>
+                <span>Search</span>
+            </a>
+
+            <a href="{{ route('web.profile') }}"
+               class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition {{ request()->routeIs('web.profile') ? 'text-fk-blue' : 'text-fk-muted hover:text-fk-ink' }}">
+                @if (request()->routeIs('web.profile'))
+                    <span class="absolute top-0 inset-x-6 h-0.5 bg-fk-blue rounded-b"></span>
+                @endif
+                <i data-lucide="user-circle" class="w-5 h-5"></i>
+                <span>Profile</span>
+            </a>
+        </div>
+    </nav>
+
     <!-- Location Picker Modal -->
-    <div id="location-picker-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-[4px] shadow-2xl border border-fk-border w-full max-w-xl overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-fk-border flex items-center justify-between">
+    <div id="location-picker-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-[4px] shadow-2xl border border-fk-border w-full max-w-xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-4 sm:px-5 py-3 border-b border-fk-border flex items-center justify-between">
                 <div>
-                    <h2 class="text-base font-bold text-fk-ink">Choose Your Location</h2>
-                    <p class="text-xs text-fk-muted">Search an area, use GPS, or click/drag the pin on the map</p>
+                    <h2 class="text-sm sm:text-base font-bold text-fk-ink">Choose Your Location</h2>
+                    <p class="text-[11px] sm:text-xs text-fk-muted">Search an area, use GPS, or click/drag the pin on the map</p>
                 </div>
                 <button type="button" onclick="window.nearbiLocationPicker.close()" class="text-fk-muted hover:text-fk-ink text-xl leading-none">&times;</button>
             </div>
 
-            <div class="p-4 space-y-3">
-                <div class="flex gap-2">
-                    <div class="relative flex-1">
-                        <input type="text" id="loc-search-input" placeholder="Search city, area or street (e.g. Indiranagar)..."
-                               class="w-full px-3 py-2 text-sm border border-fk-border rounded-[2px] focus:border-fk-blue focus:ring-1 focus:ring-fk-blue">
-                        <div id="loc-search-results" class="hidden absolute left-0 right-0 mt-1 bg-white border border-fk-border rounded-[2px] shadow-lg z-50 max-h-44 overflow-y-auto text-xs"></div>
+            <div class="p-3 sm:p-4 space-y-3 overflow-y-auto">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <div class="flex gap-2 flex-1">
+                        <div class="relative flex-1">
+                            <input type="text" id="loc-search-input" placeholder="Search city, area or street..."
+                                   class="w-full px-3 py-2 text-sm border border-fk-border rounded-[2px] focus:border-fk-blue focus:ring-1 focus:ring-fk-blue">
+                            <div id="loc-search-results" class="hidden absolute left-0 right-0 mt-1 bg-white border border-fk-border rounded-[2px] shadow-lg z-50 max-h-44 overflow-y-auto text-xs"></div>
+                        </div>
+                        <button type="button" id="loc-search-btn"
+                                class="px-3.5 py-2 bg-fk-blue text-white text-xs font-bold rounded-[2px] hover:bg-fk-blue-dark shrink-0">
+                            Search
+                        </button>
                     </div>
-                    <button type="button" id="loc-search-btn"
-                            class="px-3.5 py-2 bg-fk-blue text-white text-xs font-bold rounded-[2px] hover:bg-fk-blue-dark">
-                        Search
-                    </button>
                     <button type="button" id="loc-gps-btn"
-                            class="px-3 py-2 bg-[#F0F5FF] text-fk-blue border border-fk-blue/30 text-xs font-bold rounded-[2px] hover:bg-blue-100 whitespace-nowrap flex items-center gap-1">
+                            class="px-3 py-2 bg-[#F0F5FF] text-fk-blue border border-fk-blue/30 text-xs font-bold rounded-[2px] hover:bg-blue-100 whitespace-nowrap flex items-center justify-center gap-1">
                         <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
                         <span>Get My Location</span>
                     </button>
                 </div>
 
-                <div id="header-picker-map" class="w-full h-64 rounded-[2px] border border-fk-border z-10"></div>
+                <div id="header-picker-map" class="w-full h-52 sm:h-64 rounded-[2px] border border-fk-border z-10"></div>
 
-                <div class="flex items-center justify-between pt-2">
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 pt-2">
                     <div class="text-xs text-fk-muted font-mono" id="loc-coords-preview"></div>
-                    <div class="flex gap-2">
+                    <div class="flex gap-2 justify-end">
                         <button type="button" onclick="window.nearbiLocationPicker.close()"
                                 class="px-4 py-2 border border-fk-border rounded-[2px] text-xs font-semibold text-fk-ink">
                             Cancel
