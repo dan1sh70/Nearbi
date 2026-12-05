@@ -25,6 +25,7 @@ class Product extends Model
         'tags',
         'is_active',
         'is_verified',
+        'views_count',
         'created_by',
     ];
 

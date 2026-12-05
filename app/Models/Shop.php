@@ -31,6 +31,7 @@ class Shop extends Model
         'latitude',
         'longitude',
         'is_verified',
+        'views_count',
         'is_active',
         'verification_status',
         'rejection_reason',

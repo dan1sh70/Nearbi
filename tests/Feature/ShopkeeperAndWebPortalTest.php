@@ -473,7 +473,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
         $this->actingAs($sk)
             ->get('/shopkeeper/ads')
             ->assertOk()
-            ->assertSee('Shop Ads & Click Analytics', false)
+            ->assertSee('Shop Ads & Click Analytics')
             ->assertSee('Total Ad Clicks')
             ->assertSee('Store Visits')
             ->assertSee('14');
