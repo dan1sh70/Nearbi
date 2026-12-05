@@ -81,11 +81,16 @@
 
         <!-- CENTER: Flipkart Results List + Horizontal Sort Strip (5 cols) -->
         <section aria-label="Search results" class="lg:col-span-5 bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] flex flex-col">
-            <!-- Header + Flipkart Horizontal Sort Tabs -->
+            <!-- Header + Flipkart Horizontal Sort Tabs + Active Filter Chips -->
             <div class="px-4 pt-3 border-b border-fk-border">
-                <div class="text-xs text-fk-muted mb-2">
-                    Showing <strong class="text-fk-ink" x-text="totalProducts"></strong> products (<span x-text="markersCount"></span> shops) for
-                    <strong class="text-fk-ink" x-text="'“' + q + '”'"></strong>
+                <div class="text-xs text-fk-muted mb-2 flex flex-wrap items-center gap-2">
+                    <span>
+                        Showing <strong class="text-fk-ink" x-text="totalProducts"></strong> products (<span x-text="markersCount"></span> shops) for
+                        <strong class="text-fk-ink" x-text="'“' + q + '”'"></strong>
+                    </span>
+                    <span class="px-2 py-0.5 rounded-[2px] bg-[#F0F5FF] text-fk-blue text-[11px] font-semibold" x-text="'Within ' + radius + ' km'"></span>
+                    <span x-show="inStock" class="px-2 py-0.5 rounded-[2px] bg-[#E8F5E9] text-fk-green text-[11px] font-semibold">In Stock</span>
+                    <span x-show="openNow" class="px-2 py-0.5 rounded-[2px] bg-[#E8F5E9] text-fk-green text-[11px] font-semibold">Open Now</span>
                 </div>
                 <div class="flex items-center gap-5 text-xs font-semibold overflow-x-auto">
                     <span class="text-fk-ink pb-2.5">Sort By</span>
@@ -168,7 +173,10 @@
                                     <div class="flex items-center gap-2 shrink-0">
                                         <div class="text-right tabular-nums mr-1">
                                             <div class="text-sm font-bold text-fk-ink" x-text="'₹' + shop.discounted_price"></div>
-                                            <div x-show="shop.discounted_price < shop.price" class="text-[11px] text-fk-muted line-through" x-text="'₹' + shop.price"></div>
+                                            <div x-show="shop.discounted_price < shop.price" class="text-[11px]">
+                                                <span class="text-fk-muted line-through" x-text="'₹' + shop.price"></span>
+                                                <span class="text-fk-green font-bold ml-0.5" x-text="shop.discount_label || ''"></span>
+                                            </div>
                                         </div>
                                         <button type="button" @click.stop="showInbuiltRoute(shop.shop_id, shop.name, shop.location.lat, shop.location.lng, shop.directions_url)"
                                                 class="px-2.5 py-1 rounded-[2px] bg-fk-orange text-white text-[11px] font-bold hover:opacity-95">
