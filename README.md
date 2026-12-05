@@ -1,18 +1,22 @@
-# Nearbi — Hyperlocal Marketplace Backend
+# Nearbi — Hyperlocal Marketplace
 
-Laravel 11 REST API backend for **Nearbi**, enabling customers to search for items and immediately see which nearby shops have them in stock, at what price, and exact shop locations (distance, map pin, hours, phone, and Google Maps directions).
+**Tagline:** *Find Anything. Compare Everything. Shop Locally.*
 
-## Tech Stack
-- **PHP 8.2+ / Laravel 11**
-- **MySQL 8 / MariaDB**
-- **Redis** (Cache, Queues, Rate Limiting)
-- **Meilisearch + Laravel Scout** (with MySQL `LIKE` + `FULLTEXT` automatic fallback)
-- **Laravel Sanctum** (Token Auth)
-- **Maatwebsite Excel** (CSV/XLSX bulk inventory import)
+Nearbi connects customers with nearby retail shops, showing live stock availability, discounted prices, shop hours, distance, and Google Maps directions.
 
-## Quick Setup
+## Repository Structure
 
-1. **Start infrastructure services (MySQL, Redis, Meilisearch):**
+| Directory | Stack | Purpose |
+|---|---|---|
+| `/` (root) | Laravel 11, PHP 8.2+, MySQL 8, Redis, Meilisearch | REST API (`/api/*`), Web Search (`/`), Admin Panel (`/admin`), Shopkeeper Portal (`/shopkeeper`) |
+| `ai_service/` | Python, FastAPI, Pillow, Tesseract OCR | Image recognition (`POST /recognize`) and OCR (`POST /ocr`) microservice |
+| `nearbi_customer/` | Flutter (Dart), Riverpod, Dio, Google Maps | Customer mobile app (Search, Map, Shop Detail, Cart & Orders) |
+| `nearbi_shopkeeper/` | Flutter (Dart), Riverpod, Dio, Mobile Scanner | Shopkeeper mobile app (My Shop, Listings, Barcode/AI/CSV Upload, Orders) |
+| `docs/openapi.yaml` | OpenAPI 3.0.3 | Complete REST API contract |
+
+## Quick Setup (Backend + AI Service)
+
+1. **Start infrastructure services (MySQL, Redis, Meilisearch, AI Service):**
    ```bash
    docker compose up -d
    ```
@@ -29,25 +33,41 @@ Laravel 11 REST API backend for **Nearbi**, enabling customers to search for ite
    php artisan migrate --seed
    ```
    Seeded accounts:
-   - **Admin:** `admin@nearbi.com` / `Admin@1234`
+   - **Admin:** `admin@nearbi.com` / `Admin@1234` (`/admin/login`)
    - **Customer:** `customer@nearbi.com` / `Customer@1234`
-   - **Shopkeepers (6 seeded shops around `SEED_CENTER_LAT`/`SEED_CENTER_LNG`):** `sharma.store@nearbi.com`, `patel.mart@nearbi.com`, `apollo.care@nearbi.com`, `nair.tech@nearbi.com`, `gupta.kirana@nearbi.com`, `fresh.basket@nearbi.com` (password: `Shop@1234`)
+   - **Shopkeepers (6 seeded shops):** `sharma.store@nearbi.com`, `patel.mart@nearbi.com`, `apollo.care@nearbi.com`, `nair.tech@nearbi.com`, `gupta.kirana@nearbi.com`, `fresh.basket@nearbi.com` — password `Shop@1234` (`/shopkeeper/login`)
 
 4. **Import products into Meilisearch:**
    ```bash
    php artisan scout:import "App\Models\Product"
    ```
 
-5. **Start the queue worker & API server:**
+5. **Start the queue worker & Laravel server:**
    ```bash
    php artisan queue:work redis --queue=default
    php artisan serve
    ```
 
-6. **Run the test suite:**
+6. **Run tests:**
    ```bash
    php artisan test
+   cd ai_service && pytest -v
    ```
 
-## API Documentation
-See [`docs/openapi.yaml`](docs/openapi.yaml) for the complete OpenAPI 3.0 specification and [`project.md`](project.md) for Flutter integration notes.
+## Flutter Apps
+
+```bash
+# Customer App
+cd nearbi_customer
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
+
+# Shopkeeper App
+cd nearbi_shopkeeper
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
+```
+
+## Documentation
+- API Specification: [`docs/openapi.yaml`](docs/openapi.yaml)
+- Architecture & Flutter Integration Notes: [`project.md`](project.md)
