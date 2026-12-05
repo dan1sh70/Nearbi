@@ -18,7 +18,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
 
     public function test_web_landing_page_and_admin_orders_and_edits(): void
     {
-        $this->get('/')->assertOk()->assertSee('Search Nearby Shops');
+        $this->get('/')->assertOk()->assertSee('Search Nearby Shops')->assertSee('nearbi-map');
 
         $admin = User::create([
             'name' => 'Admin',
@@ -77,7 +77,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
             ->assertJsonPath('data.0.order_number', 'NRB-TEST0001');
 
         // Admin Web shop detail & orders
-        $this->actingAs($admin)->get("/admin/shops/{$shop->id}")->assertOk()->assertSee('Test Mart');
+        $this->actingAs($admin)->get("/admin/shops/{$shop->id}")->assertOk()->assertSee('Test Mart')->assertSee('admin-shop-map');
         $this->actingAs($admin)->get('/admin/orders')->assertOk()->assertSee('NRB-TEST0001');
         $this->actingAs($admin)->get("/admin/orders/{$order->id}")->assertOk()->assertSee('NRB-TEST0001');
 
@@ -115,6 +115,8 @@ class ShopkeeperAndWebPortalTest extends TestCase
             'email' => 'portal.sk@nearbi.com',
             'password' => 'Shop@1234',
         ])->assertRedirect('/shopkeeper');
+
+        $this->actingAs($sk)->get('/shopkeeper')->assertOk()->assertSee('shop-picker-map');
 
         $this->actingAs($sk)->post('/shopkeeper/shop', [
             'name' => 'Portal Store',
