@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Nearbi — Shop Locally at Best Prices')</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/nearbi-logo.svg') }}">
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script id="tailwind-config">
         globalThis.tailwind = globalThis.tailwind || {};
@@ -71,12 +72,15 @@
     <!-- Flipkart-Style Crisp White Top Header -->
     <header class="sticky top-0 z-40 bg-white border-b border-fk-border shadow-[0_1px_3px_0_rgba(0,0,0,0.06)]">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-6">
-            <!-- Brand Wordmark -->
-            <a href="{{ route('web.home') }}" class="flex flex-col leading-none shrink-0 group">
-                <span class="text-[22px] font-extrabold italic tracking-tight text-fk-blue">Nearbi</span>
-                <span class="text-[11px] font-semibold italic text-fk-muted flex items-center gap-0.5">
-                    Explore <span class="text-fk-orange">Local</span>
-                </span>
+            <!-- Brand Logo + Wordmark -->
+            <a href="{{ route('web.home') }}" class="flex items-center gap-2 shrink-0 group">
+                <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain">
+                <div class="flex flex-col leading-none">
+                    <span class="text-[22px] font-extrabold tracking-tight text-fk-ink">Nearbi</span>
+                    <span class="text-[10px] font-semibold italic text-fk-muted flex items-center gap-0.5">
+                        Explore <span class="text-fk-orange">Local</span>
+                    </span>
+                </div>
             </a>
 
             <!-- Flipkart-Style Soft Blue Search Input with Live Autocomplete -->
