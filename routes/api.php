@@ -1,6 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\BrandController;
+use App\Http\Controllers\Api\Admin\CatalogueController;
+use App\Http\Controllers\Api\Admin\CategoryController;
+use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ShopVerificationController;
+use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Shared\DiscoveryController;
 use App\Http\Controllers\Api\Shared\SearchController;
@@ -69,9 +74,35 @@ Route::prefix('shopkeeper')
 Route::prefix('admin')
     ->middleware(['auth:sanctum', 'role:admin'])
     ->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index']);
+        Route::get('/search-insights', [DashboardController::class, 'searchInsights']);
+
+        Route::get('/users', [UserController::class, 'index']);
+        Route::get('/users/{user}', [UserController::class, 'show']);
+        Route::patch('/users/{user}/toggle-active', [UserController::class, 'toggleActive']);
+        Route::delete('/users/{user}', [UserController::class, 'destroy']);
+
         Route::get('/shops', [ShopVerificationController::class, 'index']);
         Route::get('/shops/{shop}', [ShopVerificationController::class, 'show']);
         Route::patch('/shops/{shop}/approve', [ShopVerificationController::class, 'approve']);
         Route::patch('/shops/{shop}/reject', [ShopVerificationController::class, 'reject']);
         Route::patch('/shops/{shop}/toggle-active', [ShopVerificationController::class, 'toggleActive']);
+
+        Route::get('/products', [CatalogueController::class, 'index']);
+        Route::post('/products', [CatalogueController::class, 'store']);
+        Route::get('/products/{product}', [CatalogueController::class, 'show']);
+        Route::put('/products/{product}', [CatalogueController::class, 'update']);
+        Route::delete('/products/{product}', [CatalogueController::class, 'destroy']);
+        Route::patch('/products/{product}/verify', [CatalogueController::class, 'verify']);
+        Route::post('/products/{source}/merge', [CatalogueController::class, 'merge']);
+
+        Route::get('/categories', [CategoryController::class, 'index']);
+        Route::post('/categories', [CategoryController::class, 'store']);
+        Route::put('/categories/{category}', [CategoryController::class, 'update']);
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
+
+        Route::get('/brands', [BrandController::class, 'index']);
+        Route::post('/brands', [BrandController::class, 'store']);
+        Route::put('/brands/{brand}', [BrandController::class, 'update']);
+        Route::delete('/brands/{brand}', [BrandController::class, 'destroy']);
     });
