@@ -37,15 +37,59 @@
                     <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
                     <span>{{ now()->format('d M Y') }}</span>
                 </div>
-                <a href="{{ route('shopkeeper.orders') }}" aria-label="Pending orders"
-                   class="relative w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition">
-                    <i data-lucide="bell" class="w-4 h-4"></i>
-                    @if ($stats['pending_orders'] > 0)
-                        <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
-                            {{ $stats['pending_orders'] }}
-                        </span>
-                    @endif
-                </a>
+                <div class="relative" x-data="{ notifOpen: false }">
+                    <button type="button" @click="notifOpen = !notifOpen" aria-label="Notifications"
+                            class="relative w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                        @if (($unreadNotificationsCount ?? 0) > 0)
+                            <span class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                                {{ $unreadNotificationsCount }}
+                            </span>
+                        @endif
+                    </button>
+
+                    <!-- Notifications Dropdown -->
+                    <div x-show="notifOpen" @click.away="notifOpen = false" style="display: none;"
+                         class="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden">
+                        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-900">Store Notifications</span>
+                            @if (($unreadNotificationsCount ?? 0) > 0)
+                                <form method="POST" action="{{ route('shopkeeper.notifications.read') }}">
+                                    @csrf
+                                    <button type="submit" class="text-[11px] font-semibold text-blue-600 hover:underline">Mark all read</button>
+                                </form>
+                            @endif
+                        </div>
+
+                        <div class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                            @forelse ($notifications ?? [] as $notif)
+                                <div class="px-4 py-3 flex items-start gap-2.5 {{ is_null($notif->read_at) ? 'bg-blue-50/40' : 'bg-white' }}">
+                                    <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 mt-0.5">
+                                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-xs font-medium text-slate-900">
+                                            {{ $notif->data['message'] ?? 'A user visited your online store' }}
+                                        </div>
+                                        <div class="text-[11px] text-slate-400 mt-0.5">
+                                            {{ $notif->created_at->diffForHumans() }}
+                                            @if (! empty($notif->data['location_label']))
+                                                · {{ $notif->data['location_label'] }}
+                                            @endif
+                                        </div>
+                                    </div>
+                                    @if (is_null($notif->read_at))
+                                        <span class="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1.5"></span>
+                                    @endif
+                                </div>
+                            @empty
+                                <div class="px-4 py-6 text-center text-xs text-slate-400">
+                                    No store visit notifications yet.
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 

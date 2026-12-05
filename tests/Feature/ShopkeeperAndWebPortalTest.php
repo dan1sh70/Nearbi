@@ -415,7 +415,16 @@ class ShopkeeperAndWebPortalTest extends TestCase
             ->assertSee('Filter Coffee 200g')
             ->assertSee('storeAnalyticsChart')
             ->assertSee('Share Shop Link')
-            ->assertSee('/shops/hsr-corner-store');
+            ->assertSee('/shops/hsr-corner-store')
+            ->assertSee('A nearby shopper visited your online store');
+
+        $this->assertEquals(1, $sk->unreadNotifications()->count());
+
+        $this->actingAs($sk)
+            ->post('/shopkeeper/notifications/read')
+            ->assertRedirect();
+
+        $this->assertEquals(0, $sk->fresh()->unreadNotifications()->count());
 
         $this->get('/shops/hsr-corner-store')
             ->assertOk()

@@ -242,7 +242,17 @@ class PortalController extends Controller
             ],
         ];
 
-        return view('shopkeeper.dashboard', compact('shop', 'stats', 'recentOrders', 'topListings', 'chartSeries'));
+        $notifications = $request->user()->notifications()->latest()->limit(10)->get();
+        $unreadNotificationsCount = $request->user()->unreadNotifications()->count();
+
+        return view('shopkeeper.dashboard', compact('shop', 'stats', 'recentOrders', 'topListings', 'chartSeries', 'notifications', 'unreadNotificationsCount'));
+    }
+
+    public function markNotificationsRead(Request $request): RedirectResponse
+    {
+        $request->user()->unreadNotifications->markAsRead();
+
+        return back()->with('success', 'All notifications marked as read.');
     }
 
     public function saveShop(Request $request): RedirectResponse

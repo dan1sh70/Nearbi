@@ -82,6 +82,7 @@ Route::prefix('shopkeeper')->name('shopkeeper.')->group(function () {
         Route::post('/logout', [PortalController::class, 'logout'])->name('logout');
         Route::get('/', [PortalController::class, 'dashboard'])->name('dashboard');
         Route::post('/shop', [PortalController::class, 'saveShop'])->name('shop.save');
+        Route::post('/notifications/read', [PortalController::class, 'markNotificationsRead'])->name('notifications.read');
 
         Route::get('/listings', [PortalController::class, 'listings'])->name('listings');
         Route::post('/listings', [PortalController::class, 'storeListing'])->name('listings.store');

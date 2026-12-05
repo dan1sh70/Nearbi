@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Shop;
 use App\Models\ShopListing;
 use App\Models\ShopRating;
+use App\Notifications\StoreVisitedNotification;
 use App\Services\SearchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -161,6 +162,11 @@ class CustomerWebController extends Controller
         }
 
         $shop->increment('views_count');
+        if ($shop->user && $request->user()?->id !== $shop->user_id) {
+            $visitorName = $request->user()?->name ?: 'A nearby shopper';
+            $locationLabel = $this->activeLocation($request)['label'] ?? $shop->city;
+            $shop->user->notify(new StoreVisitedNotification($shop, $visitorName, $locationLabel));
+        }
         $shop->loadCount('ratings')->loadAvg('ratings', 'rating');
         $rawBreakdown = $shop->ratings()
             ->selectRaw('rating, count(*) as aggregate')
