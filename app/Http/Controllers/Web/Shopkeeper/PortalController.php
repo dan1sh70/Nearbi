@@ -377,6 +377,7 @@ class PortalController extends Controller
             'unit' => ['nullable', 'string', 'max:60'],
             'description' => ['nullable', 'string', 'max:1000'],
             'image' => ['nullable', 'string', 'max:500'],
+            'image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'stock_quantity' => ['nullable', 'integer', 'min:0'],
             'save_as_draft' => ['nullable', 'boolean'],
@@ -409,6 +410,18 @@ class PortalController extends Controller
                 $category = Category::where('is_active', true)->orderBy('sort_order')->first()
                     ?? Category::firstOrCreate(['slug' => 'general'], ['name' => 'General', 'is_active' => true]);
 
+                $imageUrl = trim((string) ($data['image'] ?? '')) ?: null;
+                if ($request->hasFile('image_file')) {
+                    $dir = public_path('uploads/products');
+                    if (! is_dir($dir)) {
+                        mkdir($dir, 0755, true);
+                    }
+                    $file = $request->file('image_file');
+                    $filename = 'prod_' . time() . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+                    $file->move($dir, $filename);
+                    $imageUrl = '/uploads/products/' . $filename;
+                }
+
                 $product = Product::withoutSyncingToSearch(fn () => Product::create([
                     'category_id' => $category->id,
                     'brand_id' => $brandId,
@@ -416,11 +429,12 @@ class PortalController extends Controller
                     'description' => $data['description'] ?? null,
                     'unit' => $data['unit'] ?? null,
                     'barcode' => $data['barcode'],
-                    'images' => filled($data['image'] ?? null) ? [$data['image']] : [],
+                    'images' => $imageUrl ? [$imageUrl] : [],
                     'is_active' => true,
                     'is_verified' => true,
                     'created_by' => $request->user()->id,
                 ]));
+                Cache::forget("barcode_lookup_ext_{$data['barcode']}");
                 $productId = $product->id;
             }
         }

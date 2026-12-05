@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Product;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class BarcodeLookupService
@@ -33,71 +35,77 @@ class BarcodeLookupService
             ];
         }
 
-        // 1. Open Food Facts / Open Beauty Facts / Open Products Facts (Free, no key required)
-        $openFactBases = [
-            'Open Food Facts' => 'https://world.openfoodfacts.org/api/v2/product/',
-            'Open Beauty Facts' => 'https://world.openbeautyfacts.org/api/v2/product/',
-            'Open Products Facts' => 'https://world.openproductsfacts.org/api/v2/product/',
-        ];
-
-        foreach ($openFactBases as $source => $baseUrl) {
+        return Cache::remember("barcode_lookup_ext_{$code}", 3600, function () use ($code): array {
             try {
-                $res = Http::timeout(5)
-                    ->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
-                    ->get($baseUrl . urlencode($code) . '.json');
+                $responses = Http::pool(fn (Pool $pool) => [
+                    $pool->as('off')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
+                        ->get('https://world.openfoodfacts.org/api/v2/product/' . urlencode($code) . '.json'),
+                    $pool->as('obf')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
+                        ->get('https://world.openbeautyfacts.org/api/v2/product/' . urlencode($code) . '.json'),
+                    $pool->as('opf')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
+                        ->get('https://world.openproductsfacts.org/api/v2/product/' . urlencode($code) . '.json'),
+                    $pool->as('upc')->timeout(2.5)
+                        ->get('https://api.upcitemdb.com/prod/trial/lookup', ['upc' => $code]),
+                ]);
 
-                if ($res->ok() && (int) $res->json('status') === 1) {
-                    $p = $res->json('product', []);
-                    $name = trim((string) ($p['product_name'] ?? $p['product_name_en'] ?? ''));
+                $openFactSources = [
+                    'off' => 'Open Food Facts',
+                    'obf' => 'Open Beauty Facts',
+                    'opf' => 'Open Products Facts',
+                ];
+
+                foreach ($openFactSources as $key => $source) {
+                    $res = $responses[$key] ?? null;
+                    if ($res instanceof \Illuminate\Http\Client\Response && $res->ok() && (int) $res->json('status') === 1) {
+                        $p = $res->json('product', []);
+                        $name = trim((string) ($p['product_name'] ?? $p['product_name_en'] ?? ''));
+                        if ($name !== '') {
+                            return [
+                                'found' => true,
+                                'source' => $source,
+                                'product_id' => null,
+                                'barcode' => $code,
+                                'name' => $name,
+                                'brand' => trim((string) ($p['brands'] ?? '')) ?: null,
+                                'category' => trim((string) explode(',', (string) ($p['categories'] ?? ''))[0]) ?: null,
+                                'unit' => trim((string) ($p['quantity'] ?? '')) ?: null,
+                                'description' => trim((string) ($p['generic_name'] ?? $p['ingredients_text'] ?? '')) ?: null,
+                                'image' => $p['image_front_url'] ?? $p['image_url'] ?? null,
+                            ];
+                        }
+                    }
+                }
+
+                $upcRes = $responses['upc'] ?? null;
+                if ($upcRes instanceof \Illuminate\Http\Client\Response && $upcRes->ok() && ! empty($upcRes->json('items.0'))) {
+                    $item = $upcRes->json('items.0');
+                    $name = trim((string) ($item['title'] ?? ''));
                     if ($name !== '') {
                         return [
                             'found' => true,
-                            'source' => $source,
+                            'source' => 'UPCitemdb',
                             'product_id' => null,
                             'barcode' => $code,
                             'name' => $name,
-                            'brand' => trim((string) ($p['brands'] ?? '')) ?: null,
-                            'category' => trim((string) explode(',', (string) ($p['categories'] ?? ''))[0]) ?: null,
-                            'unit' => trim((string) ($p['quantity'] ?? '')) ?: null,
-                            'description' => trim((string) ($p['generic_name'] ?? $p['ingredients_text'] ?? '')) ?: null,
-                            'image' => $p['image_front_url'] ?? $p['image_url'] ?? null,
+                            'brand' => trim((string) ($item['brand'] ?? '')) ?: null,
+                            'category' => trim((string) ($item['category'] ?? '')) ?: null,
+                            'unit' => trim((string) ($item['size'] ?? '')) ?: null,
+                            'description' => trim((string) ($item['description'] ?? '')) ?: null,
+                            'image' => $item['images'][0] ?? null,
                         ];
                     }
                 }
             } catch (\Throwable) {
-                // Fall through to next provider
+                // Fall back cleanly to manual entry
             }
-        }
 
-        // 2. UPCitemdb Free Trial API fallback
-        try {
-            $res = Http::timeout(5)->get('https://api.upcitemdb.com/prod/trial/lookup', ['upc' => $code]);
-            if ($res->ok() && ! empty($res->json('items.0'))) {
-                $item = $res->json('items.0');
-                $name = trim((string) ($item['title'] ?? ''));
-                if ($name !== '') {
-                    return [
-                        'found' => true,
-                        'source' => 'UPCitemdb',
-                        'product_id' => null,
-                        'barcode' => $code,
-                        'name' => $name,
-                        'brand' => trim((string) ($item['brand'] ?? '')) ?: null,
-                        'category' => trim((string) ($item['category'] ?? '')) ?: null,
-                        'unit' => trim((string) ($item['size'] ?? '')) ?: null,
-                        'description' => trim((string) ($item['description'] ?? '')) ?: null,
-                        'image' => $item['images'][0] ?? null,
-                    ];
-                }
-            }
-        } catch (\Throwable) {
-            // Ignore network failures
-        }
+            $regionHint = str_starts_with($code, '890') ? ' (India GS1-890)' : '';
 
-        return [
-            'found' => false,
-            'barcode' => $code,
-            'message' => 'Product not found in external barcode databases. You can still enter details manually.',
-        ];
+            return [
+                'found' => false,
+                'barcode' => $code,
+                'message' => "Barcode {$code}{$regionHint} was not found in global databases. Enter the product details & optional photo once below — future scans will load it instantly from Nearbi!",
+            ];
+        });
     }
 }

@@ -96,42 +96,55 @@
 
                 <!-- Fetched / Manual Product Form -->
                 <form x-show="fetched" style="display: none;" method="POST" action="{{ route('shopkeeper.listings.barcode-save') }}"
-                      class="rounded-xl border border-[#E0E0E0] bg-[#F1F3F6]/50 p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                      enctype="multipart/form-data"
+                      class="rounded-[4px] border border-[#E0E0E0] bg-[#F1F3F6]/50 p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                     @csrf
                     <input type="hidden" name="barcode" :value="product.barcode">
                     <input type="hidden" name="product_id" :value="product.product_id || ''">
-                    <input type="hidden" name="brand" :value="product.brand || ''">
                     <input type="hidden" name="category" :value="product.category || ''">
-                    <input type="hidden" name="unit" :value="product.unit || ''">
                     <input type="hidden" name="description" :value="product.description || ''">
                     <input type="hidden" name="image" :value="product.image || ''">
                     <input type="hidden" name="save_as_draft" :value="saveAsDraft ? 1 : 0">
 
-                    <!-- Product Image Preview -->
-                    <div class="md:col-span-3">
-                        <div class="aspect-square rounded-xl bg-white border border-[#E0E0E0] overflow-hidden flex items-center justify-center p-2">
+                    <!-- Product Image Preview + Optional Photo Upload -->
+                    <div class="md:col-span-3 space-y-2">
+                        <div class="aspect-square rounded-[4px] bg-white border border-[#E0E0E0] overflow-hidden flex items-center justify-center p-2">
                             <img x-show="product.image" :src="product.image" :alt="product.name" class="w-full h-full object-contain">
                             <i x-show="!product.image" data-lucide="package" class="w-10 h-10 text-slate-300"></i>
                         </div>
-                        <div class="mt-1.5 text-center">
+                        <div class="text-center">
                             <span class="px-2 py-0.5 rounded bg-[#F0F5FF] text-[#2874F0] text-[10px] font-bold" x-text="product.source || 'Manual Entry'"></span>
+                        </div>
+                        <div x-show="!product.product_id">
+                            <label class="block text-[10px] font-semibold text-[#878787] mb-1">Upload / Snap Photo</label>
+                            <input type="file" name="image_file" accept="image/*" capture="environment"
+                                   @change="if ($event.target.files[0]) product.image = URL.createObjectURL($event.target.files[0])"
+                                   class="block w-full text-[10px] text-[#212121] file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-semibold file:bg-[#2874F0] file:text-white">
                         </div>
                     </div>
 
                     <!-- Product Details + Price-Only Input -->
                     <div class="md:col-span-9 space-y-3">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div class="sm:col-span-2">
-                                <label class="block text-[11px] font-semibold text-[#878787] mb-1">Product Name</label>
-                                <input type="text" name="name" x-model="product.name" required
-                                       class="w-full px-3 py-2 text-sm font-semibold border border-[#E0E0E0] rounded-lg bg-white focus:border-[#2874F0]">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-semibold text-[#878787] mb-1">Product Name *</label>
+                                <input type="text" name="name" x-model="product.name" required placeholder="e.g. Classmate Notebook 172 Pages"
+                                       class="w-full px-3 py-2 text-sm font-semibold border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
                             </div>
-                            <div class="text-xs text-[#212121] sm:col-span-2 flex flex-wrap gap-3">
-                                <span>Brand: <strong x-text="product.brand || '—'"></strong></span>
-                                <span>Unit: <strong x-text="product.unit || '—'"></strong></span>
-                                <span>Barcode: <strong class="font-mono" x-text="product.barcode"></strong></span>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-[#878787] mb-1">Brand</label>
+                                <input type="text" name="brand" x-model="product.brand" placeholder="e.g. Classmate"
+                                       class="w-full px-3 py-1.5 text-xs border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
                             </div>
-                            <div x-show="product.description" class="sm:col-span-2 text-xs text-[#878787] line-clamp-2" x-text="product.description"></div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-[#878787] mb-1">Unit / Pack Size</label>
+                                <input type="text" name="unit" x-model="product.unit" placeholder="e.g. 172 pages / 200g"
+                                       class="w-full px-3 py-1.5 text-xs border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
+                            </div>
+                            <div class="flex items-end pb-1.5 text-xs text-[#878787]">
+                                Barcode: <strong class="font-mono text-[#212121] ml-1" x-text="product.barcode"></strong>
+                            </div>
+                            <div x-show="product.description" class="sm:col-span-3 text-xs text-[#878787] line-clamp-2" x-text="product.description"></div>
                         </div>
 
                         <div class="pt-3 border-t border-[#E0E0E0] grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
