@@ -94,5 +94,24 @@ class AdminWebPanelTest extends TestCase
         // Toggle user active via web form
         $this->actingAs($admin)->patch("/admin/users/{$sk->id}/toggle-active")->assertRedirect();
         $this->assertFalse($sk->fresh()->is_active);
+
+        // Admin Banners & Ads setup + Home rendering
+        $this->actingAs($admin)->get('/admin/marketing')->assertOk();
+        $this->actingAs($admin)->post('/admin/banners', [
+            'title' => 'Weekend Dairy Promo',
+            'subtitle' => 'Fresh milk & butter',
+            'cta_text' => 'Explore',
+            'cta_url' => '/search?q=Amul',
+            'bg_color' => '#2874F0',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/admin/ads', [
+            'title' => 'Featured Local Store',
+            'subtitle' => '10% Off Today',
+            'placement' => 'right',
+            'badge_text' => 'Sponsored',
+        ])->assertRedirect();
+
+        $this->get('/')->assertOk()->assertSee('Weekend Dairy Promo')->assertSee('Featured Local Store');
     }
 }
