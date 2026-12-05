@@ -24,6 +24,13 @@ class ShopController extends Controller
         return view('admin.shops.index', compact('shops', 'status'));
     }
 
+    public function show(Shop $shop): View
+    {
+        $shop->load(['user', 'listings.product']);
+
+        return view('admin.shops.show', compact('shop'));
+    }
+
     public function approve(Shop $shop): RedirectResponse
     {
         $shop->update([
