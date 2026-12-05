@@ -74,17 +74,24 @@
                                 <span class="text-xs text-light-on-surface">at <strong>{{ $bestShop['name'] }}</strong> · {{ $bestShop['distance_km'] }} km</span>
                             </div>
                         </div>
-                        <a href="{{ $bestShop['directions_url'] }}" target="_blank"
-                           class="shrink-0 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary text-sm font-semibold hover:bg-light-primary-container transition">
-                            <i data-lucide="navigation" class="w-4 h-4"></i>
-                            <span>Get directions</span>
-                        </a>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="drawProductRoute({{ $bestShop['location']['lat'] }}, {{ $bestShop['location']['lng'] }}, @js($bestShop['name']))"
+                                    class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary text-sm font-semibold hover:bg-light-primary-container transition">
+                                <i data-lucide="navigation" class="w-4 h-4"></i>
+                                <span>Show route</span>
+                            </button>
+                            <a href="{{ $bestShop['directions_url'] }}" target="_blank"
+                               class="inline-flex items-center gap-1 px-4 py-2.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-sm font-semibold text-light-on-surface hover:bg-light-surface-container-low transition">
+                                <span>Google Maps ↗</span>
+                            </a>
+                        </div>
                     </div>
                 @endif
 
                 <!-- Mini Leaflet Map -->
-                <div class="relative rounded-lg border border-light-outline-variant/60 bg-light-surface-container-low h-52 overflow-hidden">
+                <div class="relative rounded-lg border border-light-outline-variant/60 bg-light-surface-container-low h-56 overflow-hidden">
                     <div id="product-mini-map" class="w-full h-full z-10"></div>
+                    <div id="product-route-info" class="hidden absolute top-3 left-3 z-20 px-3 py-1.5 rounded-full bg-light-surface-container-lowest/95 border border-light-primary/30 shadow text-xs font-semibold text-light-on-surface"></div>
                 </div>
             </div>
         </section>
@@ -164,11 +171,14 @@
                                     {{ $entry['is_open_now'] ? 'Open now' : 'Closed' }}
                                 </td>
                                 <td class="px-5 py-4 text-right">
-                                    <div class="inline-flex items-center gap-3">
-                                        <a href="{{ route('web.shop', $entry['shop_id']) }}" class="text-xs font-semibold text-light-on-surface-variant hover:text-light-primary">View shop</a>
+                                    <div class="inline-flex items-center gap-2">
+                                        <button type="button" onclick="drawProductRoute({{ $entry['location']['lat'] }}, {{ $entry['location']['lng'] }}, @js($entry['name']))"
+                                                class="px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary text-xs font-semibold hover:bg-light-primary-container">
+                                            Show route
+                                        </button>
                                         <a href="{{ $entry['directions_url'] }}" target="_blank"
-                                           class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary text-xs font-semibold hover:bg-light-primary-container">
-                                            Directions
+                                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-xs font-semibold text-light-on-surface hover:bg-light-surface-container-low">
+                                            Google Maps ↗
                                         </a>
                                     </div>
                                 </td>
@@ -187,17 +197,42 @@
 
 @push('scripts')
 <script>
+    let productMap, productRouteLayer;
+    const pCenterLat = {{ (float) config('nearbi.seed.center_lat', 12.9716) }};
+    const pCenterLng = {{ (float) config('nearbi.seed.center_lng', 77.5946) }};
+
+    async function drawProductRoute(destLat, destLng, name) {
+        if (!productMap || !productRouteLayer) return;
+        productRouteLayer.clearLayers();
+        let coords = [[pCenterLat, pCenterLng], [destLat, destLng]];
+        let summary = `${name}: direct route`;
+        try {
+            const res = await fetch(`https://router.project-osrm.org/route/v1/foot/${pCenterLng},${pCenterLat};${destLng},${destLat}?overview=full&geometries=geojson`);
+            const json = await res.json();
+            if (json.routes && json.routes.length > 0) {
+                const r = json.routes[0];
+                coords = r.geometry.coordinates.map(([x, y]) => [y, x]);
+                summary = `${name} · ${(r.distance / 1000).toFixed(2)} km (~${Math.max(1, Math.round(r.duration / 60))} min walk)`;
+            }
+        } catch (_) {}
+        const line = L.polyline(coords, { color: '#004AC6', weight: 4, dashArray: '8 6' }).addTo(productRouteLayer);
+        productMap.fitBounds(line.getBounds().pad(0.25));
+        const info = document.getElementById('product-route-info');
+        info.textContent = summary;
+        info.classList.remove('hidden');
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         const shops = @json($shopEntries->values());
-        const centerLat = {{ (float) config('nearbi.seed.center_lat', 12.9716) }};
-        const centerLng = {{ (float) config('nearbi.seed.center_lng', 77.5946) }};
-        const map = L.map('product-mini-map').setView([centerLat, centerLng], 13);
+        productMap = L.map('product-mini-map').setView([pCenterLat, pCenterLng], 13);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors',
             maxZoom: 19,
-        }).addTo(map);
+        }).addTo(productMap);
+        productRouteLayer = L.layerGroup().addTo(productMap);
+        L.circleMarker([pCenterLat, pCenterLng], { radius: 6, color: '#fff', fillColor: '#004AC6', fillOpacity: 1, weight: 2 }).addTo(productMap).bindPopup('You');
         shops.forEach((s) => {
-            L.marker([s.location.lat, s.location.lng]).addTo(map).bindPopup(`<strong>${s.name}</strong><br>₹${s.discounted_price}`);
+            L.marker([s.location.lat, s.location.lng]).addTo(productMap).bindPopup(`<strong>${s.name}</strong><br>₹${s.discounted_price}`);
         });
 
         const tbody = document.getElementById('comparison-tbody');
