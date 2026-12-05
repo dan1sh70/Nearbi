@@ -4,40 +4,35 @@
 
 @section('content')
     <div class="max-w-6xl mx-auto space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="bg-white border border-[#E0E0E0] rounded-[4px] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-[#212121]">Inventory &amp; Barcode Scanner</h1>
-                <p class="text-xs sm:text-sm text-[#878787] mt-0.5">Scan a product barcode to auto-fetch details &amp; image, set your price now, or save as draft to price later.</p>
+                <h1 class="text-lg sm:text-xl font-bold text-[#212121]">Inventory &amp; Barcode Scanner</h1>
+                <p class="text-xs text-[#878787] mt-0.5">Scan a barcode to fetch product details, set your price now, or save as draft.</p>
             </div>
             <a href="{{ route('shopkeeper.upload') }}"
-               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E0E0E0] bg-white text-xs font-semibold text-[#2874F0] hover:bg-[#F0F5FF] transition">
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] border border-[#E0E0E0] bg-white text-xs font-semibold text-[#2874F0] hover:bg-[#F0F5FF] transition">
                 <i data-lucide="upload-cloud" class="w-4 h-4"></i>
                 <span>Bulk Product Upload</span>
             </a>
         </div>
 
         @if (! $shop || ! $shop->is_verified)
-            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+            <div class="p-4 rounded-[4px] bg-amber-50 border border-amber-200 text-amber-800 text-sm">
                 Your shop must be created and approved by an admin before you can manage listings.
             </div>
         @else
             <!-- Barcode Pricing Mode Setting -->
-            <section class="bg-[#F1F3F6] border border-[#E0E0E0] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-full bg-white border border-[#E0E0E0] flex items-center justify-center text-[#2874F0] shrink-0">
-                        <i data-lucide="settings-2" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-sm font-bold text-[#212121]">Barcode Scanning Price Setting</h2>
-                        <p class="text-xs text-[#878787]">Choose whether to enter the product price right when scanning or save scanned items as drafts to price later.</p>
-                    </div>
+            <section class="bg-white border border-[#E0E0E0] rounded-[4px] p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-bold text-[#212121]">Barcode Scanning Price Setting</h2>
+                    <p class="text-xs text-[#878787] mt-0.5">Choose whether to enter the product price right when scanning or save scanned items as drafts to price later.</p>
                 </div>
 
                 <form method="POST" action="{{ route('shopkeeper.listings.barcode-settings') }}" class="flex flex-wrap items-center gap-2 shrink-0">
                     @csrf
                     @method('PATCH')
                     <select name="barcode_pricing_mode" onchange="this.form.submit()"
-                            class="px-3 py-2 text-xs font-semibold border border-[#E0E0E0] rounded-lg bg-white text-[#212121] focus:border-[#2874F0] focus:ring-1 focus:ring-[#2874F0]">
+                            class="px-3 py-2 text-xs font-semibold border border-[#E0E0E0] rounded-[4px] bg-white text-[#212121] focus:border-[#2874F0] focus:ring-1 focus:ring-[#2874F0]">
                         <option value="immediate" @selected(($shop->barcode_pricing_mode ?? 'immediate') === 'immediate')>
                             Set price while scanning
                         </option>
@@ -49,7 +44,7 @@
             </section>
 
             <!-- Barcode Scanner & Auto-Fetch Card -->
-            <section class="bg-white border border-[#E0E0E0] rounded-2xl p-5 sm:p-6 space-y-4"
+            <section class="bg-white border border-[#E0E0E0] rounded-[4px] p-5 space-y-4"
                      x-data="barcodeScannerApp(@js($shop->barcode_pricing_mode ?? 'immediate'))">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -159,120 +154,149 @@
             </section>
 
             <!-- Manual Add from Catalogue -->
-            <div class="bg-white rounded-2xl border border-[#E0E0E0] p-5">
+            <div class="bg-white rounded-[4px] border border-[#E0E0E0] p-5">
                 <h2 class="font-bold text-[#212121] mb-3 text-sm">Add / Update Listing from Catalogue</h2>
                 <form method="POST" action="{{ route('shopkeeper.listings.store') }}" class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-sm">
                     @csrf
-                    <select name="product_id" required class="sm:col-span-2 px-3 py-2 border border-[#E0E0E0] rounded-lg text-sm">
+                    <select name="product_id" required class="sm:col-span-2 px-3 py-2 border border-[#E0E0E0] rounded-[4px] text-sm">
                         <option value="">Select Product</option>
                         @foreach ($products as $p)
                             <option value="{{ $p->id }}">{{ $p->name }} {{ $p->unit ? "({$p->unit})" : '' }}</option>
                         @endforeach
                     </select>
-                    <input type="number" step="0.01" name="price" placeholder="Price (₹)" required class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
-                    <input type="number" name="stock_quantity" placeholder="Stock Qty" required class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
-                    <select name="discount_type" class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
+                    <input type="number" step="0.01" name="price" placeholder="Price (₹)" required class="px-3 py-2 border border-[#E0E0E0] rounded-[4px]">
+                    <input type="number" name="stock_quantity" placeholder="Stock Qty" required class="px-3 py-2 border border-[#E0E0E0] rounded-[4px]">
+                    <select name="discount_type" class="px-3 py-2 border border-[#E0E0E0] rounded-[4px]">
                         <option value="none">No Discount</option>
                         <option value="percent">% Off</option>
                         <option value="flat">Flat ₹ Off</option>
                     </select>
-                    <button type="submit" class="py-2 px-4 bg-[#2874F0] text-white rounded-lg hover:bg-[#1E5BC6] font-bold text-xs uppercase">
+                    <button type="submit" class="py-2 px-4 bg-[#2874F0] text-white rounded-[4px] hover:bg-[#1E5BC6] font-bold text-xs uppercase">
                         Save Listing
                     </button>
                 </form>
             </div>
 
-            <!-- Inventory Table with Draft Filter Tabs -->
-            <div class="bg-white rounded-2xl border border-[#E0E0E0] shadow-xs overflow-hidden">
+            <!-- Inventory Product Cards Grid (Same Card Style as Main Platform + Edit Price) -->
+            <div class="bg-white rounded-[4px] border border-[#E0E0E0] overflow-hidden">
                 <div class="px-4 sm:px-5 py-3.5 border-b border-[#E0E0E0] flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2 text-xs font-semibold">
                         <a href="{{ route('shopkeeper.listings', ['status' => 'all']) }}"
-                           class="px-3 py-1.5 rounded-lg {{ ($statusFilter ?? 'all') === 'all' ? 'bg-[#2874F0] text-white' : 'bg-[#F1F3F6] text-[#212121]' }}">
+                           class="px-3 py-1.5 rounded-[4px] {{ ($statusFilter ?? 'all') === 'all' ? 'bg-[#2874F0] text-white' : 'bg-[#F1F3F6] text-[#212121]' }}">
                             All
                         </a>
                         <a href="{{ route('shopkeeper.listings', ['status' => 'active']) }}"
-                           class="px-3 py-1.5 rounded-lg {{ ($statusFilter ?? 'all') === 'active' ? 'bg-[#2874F0] text-white' : 'bg-[#F1F3F6] text-[#212121]' }}">
+                           class="px-3 py-1.5 rounded-[4px] {{ ($statusFilter ?? 'all') === 'active' ? 'bg-[#2874F0] text-white' : 'bg-[#F1F3F6] text-[#212121]' }}">
                             Live
                         </a>
                         <a href="{{ route('shopkeeper.listings', ['status' => 'draft']) }}"
-                           class="px-3 py-1.5 rounded-lg {{ ($statusFilter ?? 'all') === 'draft' ? 'bg-[#FB641B] text-white' : 'bg-[#F1F3F6] text-[#212121]' }}">
+                           class="px-3 py-1.5 rounded-[4px] {{ ($statusFilter ?? 'all') === 'draft' ? 'bg-[#FB641B] text-white' : 'bg-[#F1F3F6] text-[#212121]' }}">
                             Drafts ({{ $draftsCount ?? 0 }})
                         </a>
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm text-left">
-                        <thead class="bg-[#F1F3F6] border-b border-[#E0E0E0] text-xs uppercase text-[#878787]">
-                            <tr>
-                                <th class="px-4 py-3">Product</th>
-                                <th class="px-4 py-3">Price</th>
-                                <th class="px-4 py-3">Stock</th>
-                                <th class="px-4 py-3">Status</th>
-                                <th class="px-4 py-3 text-right">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-[#E0E0E0]/60">
-                            @forelse ($listings as $listing)
-                                <tr>
-                                    <td class="px-4 py-3 font-medium text-[#212121]">
-                                        <div class="flex items-center gap-2.5">
-                                            @if ($listing->product?->images[0] ?? null)
-                                                <img src="{{ $listing->product->images[0] }}" alt="{{ $listing->product->name }}" class="w-9 h-9 rounded object-cover border border-[#E0E0E0] shrink-0">
+                <div class="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                    @forelse ($listings as $listing)
+                        <div x-data="{ editing: {{ $listing->is_draft ? 'true' : 'false' }} }"
+                             class="group rounded-xl bg-white border border-[#E0E0E0] hover:border-[#2874F0]/50 hover:shadow-md transition flex flex-col overflow-hidden h-full text-left">
+                            <!-- Edge-to-Edge Image -->
+                            <div class="relative aspect-[4/3] bg-[#F8F5F0] overflow-hidden flex items-center justify-center">
+                                @if ($listing->product?->images[0] ?? null)
+                                    <img src="{{ $listing->product->images[0] }}" alt="{{ $listing->product->name }}"
+                                         loading="lazy" decoding="async"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                @else
+                                    <i data-lucide="package" class="w-10 h-10 text-slate-300"></i>
+                                @endif
+
+                                @if ($listing->is_draft)
+                                    <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-[#FB641B] text-white text-[10px] font-bold uppercase">
+                                        Draft
+                                    </span>
+                                @elseif ($listing->discount_label)
+                                    <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-[#388E3C] text-white text-[10px] font-bold uppercase">
+                                        {{ $listing->discount_label }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            <!-- Card Body + Edit Price Option -->
+                            <div class="p-3 sm:p-3.5 flex flex-col gap-1.5 flex-1">
+                                <h3 class="text-[13px] sm:text-sm font-semibold text-[#212121] line-clamp-1">
+                                    {{ $listing->product?->name }}{{ $listing->product?->unit ? ' · ' . $listing->product->unit : '' }}
+                                </h3>
+
+                                <div x-show="!editing" class="space-y-1.5 flex-1 flex flex-col">
+                                    <div class="flex items-baseline gap-2 tabular-nums">
+                                        @if ($listing->is_draft)
+                                            <span class="text-xs font-bold text-[#FB641B]">Price not set</span>
+                                        @else
+                                            <span class="text-sm sm:text-[15px] font-bold text-[#212121]">
+                                                ₹{{ number_format((float) $listing->discounted_price, 0) }}
+                                            </span>
+                                            @if ($listing->price > $listing->discounted_price)
+                                                <span class="text-xs text-[#878787] line-through">
+                                                    ₹{{ number_format((float) $listing->price, 0) }}
+                                                </span>
                                             @endif
-                                            <div>
-                                                <div class="font-semibold">{{ $listing->product?->name }}</div>
-                                                <div class="text-[11px] text-[#878787]">{{ $listing->product?->unit }} {{ $listing->product?->barcode ? '· ' . $listing->product->barcode : '' }}</div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-3 tabular-nums">
-                                        @if ($listing->is_draft)
-                                            <span class="text-xs font-semibold text-amber-700">Price not set</span>
-                                        @else
-                                            <span class="font-bold text-[#212121]">₹{{ number_format($listing->discounted_price, 2) }}</span>
-                                            @if ($listing->discount_label)
-                                                <span class="text-xs text-[#388E3C]">({{ $listing->discount_label }})</span>
-                                            @endif
                                         @endif
-                                    </td>
-                                    <td class="px-4 py-3 text-xs">{{ $listing->stock_quantity }} ({{ $listing->stock_status }})</td>
-                                    <td class="px-4 py-3">
-                                        @if ($listing->is_draft)
-                                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Draft</span>
-                                        @else
-                                            <span class="px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#388E3C] text-[11px] font-bold">Live</span>
+                                    </div>
+
+                                    <div class="flex items-center gap-1.5 text-xs text-[#878787]">
+                                        <i data-lucide="store" class="w-3.5 h-3.5 text-[#2874F0] shrink-0"></i>
+                                        <span class="truncate">{{ $listing->stock_quantity }} in stock</span>
+                                    </div>
+
+                                    <div class="pt-2 mt-auto flex items-center gap-1.5">
+                                        <button type="button" @click="editing = true"
+                                                class="flex-1 py-1.5 px-2.5 rounded-[4px] border border-[#2874F0] text-[#2874F0] hover:bg-[#F0F5FF] text-[11px] font-bold transition">
+                                            Edit Price
+                                        </button>
+                                        <form method="POST" action="{{ route('shopkeeper.listings.confirm', $listing) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" title="Confirm stock"
+                                                    class="py-1.5 px-2.5 rounded-[4px] bg-[#E8F5E9] text-[#388E3C] text-[11px] font-bold hover:opacity-90">
+                                                ✓
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <!-- Inline Set / Edit Price Form -->
+                                <form x-show="editing" method="POST" action="{{ route('shopkeeper.listings.publish', $listing) }}"
+                                      class="space-y-2 pt-1 mt-auto">
+                                    @csrf
+                                    @method('PATCH')
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <input type="number" step="0.01" min="0.01" name="price"
+                                               value="{{ $listing->price > 0 ? $listing->price : '' }}" required placeholder="₹ Price"
+                                               class="w-full px-2 py-1.5 text-xs font-bold border border-[#E0E0E0] rounded-[4px] focus:border-[#2874F0]">
+                                        <input type="number" min="0" name="stock_quantity"
+                                               value="{{ $listing->stock_quantity }}" placeholder="Qty"
+                                               class="w-full px-2 py-1.5 text-xs border border-[#E0E0E0] rounded-[4px] focus:border-[#2874F0]">
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="submit"
+                                                class="flex-1 py-1.5 px-2.5 rounded-[4px] bg-[#FB641B] text-white text-[11px] font-bold hover:opacity-95">
+                                            {{ $listing->is_draft ? 'Publish' : 'Save Price' }}
+                                        </button>
+                                        @if (! $listing->is_draft)
+                                            <button type="button" @click="editing = false"
+                                                    class="py-1.5 px-2 rounded-[4px] border border-[#E0E0E0] text-[11px] text-[#878787] hover:text-[#212121]">
+                                                Cancel
+                                            </button>
                                         @endif
-                                    </td>
-                                    <td class="px-4 py-3 text-right">
-                                        @if ($listing->is_draft)
-                                            <form method="POST" action="{{ route('shopkeeper.listings.publish', $listing) }}" class="inline-flex items-center gap-1.5">
-                                                @csrf
-                                                @method('PATCH')
-                                                <input type="number" step="0.01" min="0.01" name="price" required placeholder="₹ Price"
-                                                       class="w-24 px-2 py-1 text-xs border border-[#E0E0E0] rounded">
-                                                <button type="submit" class="px-2.5 py-1 text-xs bg-[#FB641B] text-white rounded font-bold hover:opacity-95">
-                                                    Publish
-                                                </button>
-                                            </form>
-                                        @else
-                                            <form method="POST" action="{{ route('shopkeeper.listings.confirm', $listing) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="px-2.5 py-1 text-xs bg-[#E8F5E9] text-[#388E3C] border border-[#388E3C]/30 rounded hover:opacity-90 font-semibold">
-                                                    Still in Stock ✓
-                                                </button>
-                                            </form>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="px-4 py-8 text-center text-[#878787]">No listings yet.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="col-span-full py-10 text-center text-xs sm:text-sm text-[#878787]">
+                            No listings yet. Scan a barcode above or add a product from the catalogue.
+                        </div>
+                    @endforelse
                 </div>
             </div>
             <div class="mt-4">{{ $listings->links() }}</div>

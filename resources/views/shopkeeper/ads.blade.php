@@ -4,14 +4,14 @@
 
 @section('content')
     <div class="max-w-6xl mx-auto space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="bg-white border border-[#E0E0E0] rounded-[4px] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-[#212121]">Shop Ads &amp; Click Analytics</h1>
-                <p class="text-xs sm:text-sm text-[#878787] mt-0.5">Promote {{ $shop ? $shop->name : 'your store' }} on Nearbi with targeted ads and track clicks &amp; store visits</p>
+                <h1 class="text-lg sm:text-xl font-bold text-[#212121]">Shop Ads &amp; Click Analytics</h1>
+                <p class="text-xs text-[#878787] mt-0.5">Promote {{ $shop ? $shop->name : 'your store' }} on Nearbi and track clicks &amp; store visits</p>
             </div>
             @if ($shop)
                 <a href="{{ route('web.shop', $shop) }}" target="_blank"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E0E0E0] bg-white text-xs font-semibold text-[#2874F0] hover:bg-[#F0F5FF] transition">
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] border border-[#E0E0E0] bg-white text-xs font-semibold text-[#2874F0] hover:bg-[#F0F5FF] transition">
                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                     <span>View Storefront</span>
                 </a>
@@ -20,44 +20,21 @@
 
         <!-- Clicks & Visits KPI Row -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            <div class="bg-[#F1F3F6] border border-[#E0E0E0] rounded-2xl p-4 flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-full bg-white border border-[#E0E0E0] flex items-center justify-center text-[#2874F0] shrink-0">
-                    <i data-lucide="mouse-pointer-click" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <div class="text-xs text-[#878787] font-medium">Total Ad Clicks</div>
-                    <div class="text-xl sm:text-2xl font-bold text-[#212121] tabular-nums mt-0.5">{{ number_format($totalAdClicks) }}</div>
-                </div>
+            <div class="bg-white border border-[#E0E0E0] rounded-[4px] p-4">
+                <div class="text-[11px] uppercase tracking-wide text-[#878787] font-semibold">Total Ad Clicks</div>
+                <div class="text-2xl font-bold text-[#212121] tabular-nums mt-1">{{ number_format($totalAdClicks) }}</div>
             </div>
-
-            <div class="bg-[#F1F3F6] border border-[#E0E0E0] rounded-2xl p-4 flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-full bg-white border border-[#E0E0E0] flex items-center justify-center text-[#388E3C] shrink-0">
-                    <i data-lucide="eye" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <div class="text-xs text-[#878787] font-medium">Store Visits</div>
-                    <div class="text-xl sm:text-2xl font-bold text-[#212121] tabular-nums mt-0.5">{{ number_format($storeViews) }}</div>
-                </div>
+            <div class="bg-white border border-[#E0E0E0] rounded-[4px] p-4">
+                <div class="text-[11px] uppercase tracking-wide text-[#878787] font-semibold">Store Visits</div>
+                <div class="text-2xl font-bold text-[#388E3C] tabular-nums mt-1">{{ number_format($storeViews) }}</div>
             </div>
-
-            <div class="bg-[#F1F3F6] border border-[#E0E0E0] rounded-2xl p-4 flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-full bg-white border border-[#E0E0E0] flex items-center justify-center text-[#FB641B] shrink-0">
-                    <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <div class="text-xs text-[#878787] font-medium">Product Views</div>
-                    <div class="text-xl sm:text-2xl font-bold text-[#212121] tabular-nums mt-0.5">{{ number_format($productViews) }}</div>
-                </div>
+            <div class="bg-white border border-[#E0E0E0] rounded-[4px] p-4">
+                <div class="text-[11px] uppercase tracking-wide text-[#878787] font-semibold">Product Views</div>
+                <div class="text-2xl font-bold text-[#2874F0] tabular-nums mt-1">{{ number_format($productViews) }}</div>
             </div>
-
-            <div class="bg-[#F1F3F6] border border-[#E0E0E0] rounded-2xl p-4 flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-full bg-white border border-[#E0E0E0] flex items-center justify-center text-[#2874F0] shrink-0">
-                    <i data-lucide="megaphone" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <div class="text-xs text-[#878787] font-medium">Active Ads</div>
-                    <div class="text-xl sm:text-2xl font-bold text-[#212121] tabular-nums mt-0.5">{{ $ads->where('is_active', true)->count() }}</div>
-                </div>
+            <div class="bg-white border border-[#E0E0E0] rounded-[4px] p-4">
+                <div class="text-[11px] uppercase tracking-wide text-[#878787] font-semibold">Active Ads</div>
+                <div class="text-2xl font-bold text-[#212121] tabular-nums mt-1">{{ $ads->where('is_active', true)->count() }}</div>
             </div>
         </div>
 

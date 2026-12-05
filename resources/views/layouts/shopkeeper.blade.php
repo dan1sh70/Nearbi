@@ -129,15 +129,15 @@
     </aside>
 
     <!-- Main Workspace -->
-    <main class="flex-1 bg-white p-4 sm:p-6 lg:p-8 overflow-y-auto">
+    <main class="flex-1 bg-[#F1F3F6] p-4 sm:p-6 lg:p-8 overflow-y-auto">
         @if (session('success') || session('status'))
-            <div class="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium">
+            <div class="mb-5 p-3.5 rounded-[4px] bg-[#E8F5E9] border border-[#388E3C]/30 text-[#388E3C] text-xs sm:text-sm font-medium">
                 {{ session('success') ?? session('status') }}
             </div>
         @endif
 
         @if ($errors->any())
-            <div class="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm">
+            <div class="mb-5 p-3.5 rounded-[4px] bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm">
                 <ul class="list-disc pl-5 space-y-1">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
