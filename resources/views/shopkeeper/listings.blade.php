@@ -92,7 +92,13 @@
                     </button>
                 </div>
 
-                <div x-show="errorMsg" style="display: none;" class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs" x-text="errorMsg"></div>
+                <div x-show="errorMsg" style="display: none;" class="p-3 rounded-[4px] bg-amber-50 border border-amber-200 text-amber-800 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span x-text="errorMsg"></span>
+                    <a :href="'https://www.google.com/search?q=' + encodeURIComponent(product.barcode || barcode)" target="_blank"
+                       class="font-bold text-[#2874F0] hover:underline shrink-0">
+                        Check barcode on Google ↗
+                    </a>
+                </div>
 
                 <!-- Fetched / Manual Product Form -->
                 <form x-show="fetched" style="display: none;" method="POST" action="{{ route('shopkeeper.listings.barcode-save') }}"

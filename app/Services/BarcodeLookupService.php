@@ -37,21 +37,40 @@ class BarcodeLookupService
 
         return Cache::remember("barcode_lookup_ext_{$code}", 3600, function () use ($code): array {
             try {
-                $responses = Http::pool(fn (Pool $pool) => [
-                    $pool->as('off')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
-                        ->get('https://world.openfoodfacts.org/api/v2/product/' . urlencode($code) . '.json'),
-                    $pool->as('obf')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
-                        ->get('https://world.openbeautyfacts.org/api/v2/product/' . urlencode($code) . '.json'),
-                    $pool->as('opf')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
-                        ->get('https://world.openproductsfacts.org/api/v2/product/' . urlencode($code) . '.json'),
-                    $pool->as('upc')->timeout(2.5)
-                        ->get('https://api.upcitemdb.com/prod/trial/lookup', ['upc' => $code]),
-                ]);
+                $barcodeLookupKey = config('nearbi.barcode.barcodelookup_key');
+                $responses = Http::pool(function (Pool $pool) use ($code, $barcodeLookupKey) {
+                    $requests = [
+                        $pool->as('off_in')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
+                            ->get('https://in.openfoodfacts.org/api/v2/product/' . urlencode($code) . '.json'),
+                        $pool->as('off')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
+                            ->get('https://world.openfoodfacts.org/api/v2/product/' . urlencode($code) . '.json'),
+                        $pool->as('obf')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
+                            ->get('https://world.openbeautyfacts.org/api/v2/product/' . urlencode($code) . '.json'),
+                        $pool->as('opf')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
+                            ->get('https://world.openproductsfacts.org/api/v2/product/' . urlencode($code) . '.json'),
+                        $pool->as('opff')->timeout(2.5)->withHeaders(['User-Agent' => 'NearbiMarketplace/1.0'])
+                            ->get('https://world.openpetfoodfacts.org/api/v2/product/' . urlencode($code) . '.json'),
+                        $pool->as('upc')->timeout(2.5)
+                            ->get('https://api.upcitemdb.com/prod/trial/lookup', ['upc' => $code]),
+                    ];
+
+                    if (filled($barcodeLookupKey)) {
+                        $requests[] = $pool->as('bl')->timeout(2.5)
+                            ->get('https://api.barcodelookup.com/v3/products', [
+                                'barcode' => $code,
+                                'key' => $barcodeLookupKey,
+                            ]);
+                    }
+
+                    return $requests;
+                });
 
                 $openFactSources = [
+                    'off_in' => 'Open Food Facts India',
                     'off' => 'Open Food Facts',
                     'obf' => 'Open Beauty Facts',
                     'opf' => 'Open Products Facts',
+                    'opff' => 'Open Pet Food Facts',
                 ];
 
                 foreach ($openFactSources as $key => $source) {
@@ -73,6 +92,26 @@ class BarcodeLookupService
                                 'image' => $p['image_front_url'] ?? $p['image_url'] ?? null,
                             ];
                         }
+                    }
+                }
+
+                $blRes = $responses['bl'] ?? null;
+                if ($blRes instanceof \Illuminate\Http\Client\Response && $blRes->ok() && ! empty($blRes->json('products.0'))) {
+                    $item = $blRes->json('products.0');
+                    $name = trim((string) ($item['title'] ?? $item['product_name'] ?? ''));
+                    if ($name !== '') {
+                        return [
+                            'found' => true,
+                            'source' => 'Barcode Lookup',
+                            'product_id' => null,
+                            'barcode' => $code,
+                            'name' => $name,
+                            'brand' => trim((string) ($item['brand'] ?? $item['manufacturer'] ?? '')) ?: null,
+                            'category' => trim((string) ($item['category'] ?? '')) ?: null,
+                            'unit' => trim((string) ($item['size'] ?? '')) ?: null,
+                            'description' => trim((string) ($item['description'] ?? '')) ?: null,
+                            'image' => $item['images'][0] ?? null,
+                        ];
                     }
                 }
 
