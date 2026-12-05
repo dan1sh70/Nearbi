@@ -4,12 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Ad extends Model
 {
     use HasFactory;
 
     protected $fillable = [
+        'shop_id',
         'title',
         'subtitle',
         'image_url',
@@ -18,6 +20,7 @@ class Ad extends Model
         'badge_text',
         'sort_order',
         'is_active',
+        'clicks',
     ];
 
     protected function casts(): array
@@ -25,6 +28,12 @@ class Ad extends Model
         return [
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'clicks' => 'integer',
         ];
+    }
+
+    public function shop(): BelongsTo
+    {
+        return $this->belongsTo(Shop::class);
     }
 }

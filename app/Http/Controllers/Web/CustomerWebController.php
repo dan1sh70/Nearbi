@@ -230,4 +230,11 @@ class CustomerWebController extends Controller
     {
         return view('profile');
     }
+
+    public function visitAd(Ad $ad): RedirectResponse
+    {
+        $ad->increment('clicks');
+
+        return redirect($ad->target_url ?: '/');
+    }
 }

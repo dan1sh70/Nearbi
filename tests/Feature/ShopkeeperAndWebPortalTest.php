@@ -447,4 +447,49 @@ class ShopkeeperAndWebPortalTest extends TestCase
             ->assertSee('Product Views')
             ->assertSee('HSR Corner Store');
     }
+
+    public function test_shopkeeper_can_create_ads_and_track_clicks_and_store_visits(): void
+    {
+        $sk = User::create([
+            'name' => 'Ad Shopkeeper',
+            'email' => 'ad-owner@nearbi.com',
+            'password' => Hash::make('Pass1234'),
+            'role' => 'shopkeeper',
+        ]);
+        $shop = Shop::create([
+            'user_id' => $sk->id,
+            'name' => 'Ad Express Mart',
+            'slug' => 'ad-express-mart',
+            'address' => '1st Cross',
+            'city' => 'Bengaluru',
+            'latitude' => 12.9716,
+            'longitude' => 77.5946,
+            'is_verified' => true,
+            'is_active' => true,
+            'verification_status' => 'approved',
+            'views_count' => 14,
+        ]);
+
+        $this->actingAs($sk)
+            ->get('/shopkeeper/ads')
+            ->assertOk()
+            ->assertSee('Shop Ads & Click Analytics', false)
+            ->assertSee('Total Ad Clicks')
+            ->assertSee('Store Visits')
+            ->assertSee('14');
+
+        $this->actingAs($sk)->post('/shopkeeper/ads', [
+            'title' => 'Weekend Dairy Offer',
+            'subtitle' => 'Flat 20% off today',
+            'badge_text' => 'Deal',
+            'placement' => 'right',
+            'target_url' => '/shops/ad-express-mart',
+        ])->assertRedirect();
+
+        $ad = \App\Models\Ad::where('shop_id', $shop->id)->firstOrFail();
+        $this->assertEquals(0, $ad->clicks);
+
+        $this->get("/ads/{$ad->id}/visit")->assertRedirect('/shops/ad-express-mart');
+        $this->assertEquals(1, $ad->fresh()->clicks);
+    }
 }

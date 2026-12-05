@@ -157,7 +157,7 @@
                 </div>
 
                 @if ($rightAd)
-                    <a href="{{ $rightAd->target_url }}"
+                    <a href="{{ route('web.ad.visit', $rightAd) }}"
                        class="lg:col-span-2 bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] overflow-hidden flex flex-col justify-between border border-fk-border/60 hover:shadow-md transition group">
                         <div class="relative flex-1 bg-[#F0F5FF]">
                             @if ($rightAd->image_url)
@@ -249,7 +249,7 @@
                      x-init="const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { setTimeout(() => visible = true, 160); io.disconnect(); } }, { rootMargin: '120px' }); io.observe($el);"
                      class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
                 @if ($leftAd)
-                    <a href="{{ $leftAd->target_url }}"
+                    <a href="{{ route('web.ad.visit', $leftAd) }}"
                        class="lg:col-span-2 bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] overflow-hidden flex flex-col justify-between border border-fk-border/60 hover:shadow-md transition group">
                         <div class="relative flex-1 bg-[#F0F5FF]">
                             @if ($leftAd->image_url)

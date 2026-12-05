@@ -11,50 +11,50 @@
     <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex">
-    <aside class="w-64 bg-slate-900 text-slate-100 flex-shrink-0 flex flex-col">
-        <div class="p-6 border-b border-slate-800 flex items-center gap-3">
-            <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain">
+    <aside class="w-64 bg-[#172337] text-slate-100 flex-shrink-0 flex flex-col">
+        <div class="p-6 border-b border-[#454D5E] flex items-center gap-3">
+            <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain bg-white rounded p-0.5">
             <div>
-                <a href="{{ route('admin.dashboard') }}" class="text-xl font-bold tracking-tight text-emerald-400">Nearbi Admin</a>
-                <p class="text-xs text-slate-400 mt-0.5">Hyperlocal Marketplace</p>
+                <a href="{{ route('admin.dashboard') }}" class="text-xl font-bold tracking-tight text-white">Nearbi Admin</a>
+                <p class="text-xs text-[#FFE500] mt-0.5">Hyperlocal Marketplace</p>
             </div>
         </div>
 
         <nav class="flex-1 p-4 space-y-1 text-sm">
             <a href="{{ route('admin.dashboard') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.dashboard') ? 'bg-[#2874F0] text-white font-semibold' : 'text-slate-300 hover:bg-white/10' }}">
                 Dashboard
             </a>
             <a href="{{ route('admin.shops.index') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.shops.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.shops.*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-slate-300 hover:bg-white/10' }}">
                 Shops & Verification
             </a>
             <a href="{{ route('admin.products.index') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.products.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.products.*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-slate-300 hover:bg-white/10' }}">
                 Product Catalogue
             </a>
             <a href="{{ route('admin.categories.index') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.categories.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.categories.*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-slate-300 hover:bg-white/10' }}">
                 Categories & Brands
             </a>
             <a href="{{ route('admin.search-insights') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.search-insights') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.search-insights') ? 'bg-[#2874F0] text-white font-semibold' : 'text-slate-300 hover:bg-white/10' }}">
                 Search Insights
             </a>
             <a href="{{ route('admin.users.index') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.users.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.users.*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-slate-300 hover:bg-white/10' }}">
                 Users
             </a>
             <a href="{{ route('admin.orders.index') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.orders.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.orders.*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-slate-300 hover:bg-white/10' }}">
                 Orders
             </a>
             <a href="{{ route('admin.marketing.index') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.marketing.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.marketing.*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-slate-300 hover:bg-white/10' }}">
                 Banners &amp; Ads
             </a>
             <a href="{{ route('admin.utm.index') }}"
-               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.utm.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.utm.*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-slate-300 hover:bg-white/10' }}">
                 UTM Setup
             </a>
         </nav>

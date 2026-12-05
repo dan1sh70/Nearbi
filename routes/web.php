@@ -19,6 +19,7 @@ Route::get('/products/{product}', [CustomerWebController::class, 'product'])->na
 Route::get('/shops/{shop}', [CustomerWebController::class, 'shop'])->name('web.shop');
 Route::post('/shops/{shop}/rate', [CustomerWebController::class, 'rateShop'])->name('web.shop.rate');
 Route::post('/location', [CustomerWebController::class, 'setLocation'])->name('web.location.update');
+Route::get('/ads/{ad}/visit', [CustomerWebController::class, 'visitAd'])->name('web.ad.visit');
 Route::get('/my-orders', [CustomerWebController::class, 'orders'])->name('web.orders');
 Route::get('/profile', [CustomerWebController::class, 'profile'])->name('web.profile');
 
@@ -88,6 +89,11 @@ Route::prefix('shopkeeper')->name('shopkeeper.')->group(function () {
         Route::post('/listings', [PortalController::class, 'storeListing'])->name('listings.store');
         Route::patch('/listings/{listing}/confirm', [PortalController::class, 'confirmStock'])->name('listings.confirm');
         Route::post('/upload/csv', [PortalController::class, 'uploadCsv'])->name('upload.csv');
+
+        Route::get('/ads', [PortalController::class, 'ads'])->name('ads');
+        Route::post('/ads', [PortalController::class, 'storeAd'])->name('ads.store');
+        Route::patch('/ads/{ad}/toggle', [PortalController::class, 'toggleAd'])->name('ads.toggle');
+        Route::delete('/ads/{ad}', [PortalController::class, 'destroyAd'])->name('ads.destroy');
 
         Route::get('/orders', [PortalController::class, 'orders'])->name('orders');
         Route::patch('/orders/{order}/status', [PortalController::class, 'updateOrderStatus'])->name('orders.status');

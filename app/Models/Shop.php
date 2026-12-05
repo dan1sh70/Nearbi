@@ -115,6 +115,11 @@ class Shop extends Model
         return $this->hasMany(ShopRating::class)->latest();
     }
 
+    public function ads(): HasMany
+    {
+        return $this->hasMany(Ad::class)->latest();
+    }
+
     public function scopeActiveAndVerified(Builder $query): Builder
     {
         return $query->where('shops.is_active', true)

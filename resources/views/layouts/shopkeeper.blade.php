@@ -54,27 +54,22 @@
                 <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Main Menu</div>
                 <nav class="space-y-1 text-[13px]">
                     <a href="{{ route('shopkeeper.dashboard') }}"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.dashboard') ? 'bg-slate-200/75 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-200/40 hover:text-slate-900' }}">
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.dashboard') ? 'bg-[#2874F0] text-white font-semibold' : 'text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121]' }}">
                         <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
                         <span>Overview</span>
                     </a>
-                    <a href="{{ route('shopkeeper.orders') }}"
-                       class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.orders') ? 'bg-slate-200/75 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-200/40 hover:text-slate-900' }}">
-                        <span class="flex items-center gap-3">
-                            <i data-lucide="shopping-cart" class="w-4 h-4 shrink-0"></i>
-                            <span>Orders</span>
-                        </span>
-                        @if ($pendingOrdersBadge > 0)
-                            <span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none">{{ $pendingOrdersBadge }}</span>
-                        @endif
+                    <a href="{{ route('shopkeeper.ads') }}"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.ads*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121]' }}">
+                        <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i>
+                        <span>Shop Ads</span>
                     </a>
                     <a href="{{ route('shopkeeper.listings') }}"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.listings') ? 'bg-slate-200/75 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-200/40 hover:text-slate-900' }}">
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.listings') ? 'bg-[#2874F0] text-white font-semibold' : 'text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121]' }}">
                         <i data-lucide="tag" class="w-4 h-4 shrink-0"></i>
                         <span>Products</span>
                     </a>
                     <a href="{{ route('shopkeeper.dashboard') }}#store-settings"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-200/40 hover:text-slate-900 transition">
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121] transition">
                         <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
                         <span>Store &amp; Map Pin</span>
                     </a>
@@ -98,7 +93,7 @@
                     @if ($userShop)
                         <button type="button"
                                 onclick="window.shareNearbiShop(@js(route('web.shop', $userShop)), @js($userShop->name), this)"
-                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-700 bg-blue-50/70 hover:bg-blue-100/70 font-medium transition text-left">
+                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#2874F0] bg-[#F0F5FF] hover:bg-blue-100/70 font-medium transition text-left">
                             <i data-lucide="share-2" class="w-4 h-4 shrink-0"></i>
                             <span>Share Shop Link</span>
                         </button>

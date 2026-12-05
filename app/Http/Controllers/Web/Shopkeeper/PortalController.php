@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web\Shopkeeper;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\SyncProductToSearch;
+use App\Models\Ad;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Shop;
@@ -377,6 +378,73 @@ class PortalController extends Controller
         $uploadService->queueSpreadsheetImport($shop, $request->file('file'));
 
         return back()->with('success', 'CSV/Excel upload queued for processing.');
+    }
+
+    public function ads(Request $request): View
+    {
+        $shop = $request->user()->shop;
+        $ads = $shop ? $shop->ads()->latest()->get() : collect();
+        $totalAdClicks = (int) $ads->sum('clicks');
+        $storeViews = $shop ? (int) $shop->views_count : 0;
+        $productViews = $shop
+            ? (int) Product::whereHas('listings', fn ($q) => $q->where('shop_id', $shop->id)->where('is_active', true))->sum('views_count')
+            : 0;
+
+        return view('shopkeeper.ads', compact('shop', 'ads', 'totalAdClicks', 'storeViews', 'productViews'));
+    }
+
+    public function storeAd(Request $request): RedirectResponse
+    {
+        $shop = $request->user()->shop;
+        if (! $shop) {
+            return back()->withErrors(['shop' => 'Please complete your shop profile first.']);
+        }
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'subtitle' => ['nullable', 'string', 'max:255'],
+            'badge_text' => ['nullable', 'string', 'max:40'],
+            'image_url' => ['nullable', 'string', 'max:500'],
+            'target_url' => ['nullable', 'string', 'max:255'],
+            'placement' => ['required', 'in:left,right'],
+        ]);
+
+        Ad::create([
+            'shop_id' => $shop->id,
+            'title' => $data['title'],
+            'subtitle' => $data['subtitle'] ?? null,
+            'badge_text' => trim((string) ($data['badge_text'] ?? '')) ?: 'Sponsored',
+            'image_url' => trim((string) ($data['image_url'] ?? '')) ?: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80',
+            'target_url' => trim((string) ($data['target_url'] ?? '')) ?: route('web.shop', $shop),
+            'placement' => $data['placement'],
+            'sort_order' => 0,
+            'is_active' => true,
+            'clicks' => 0,
+        ]);
+
+        return back()->with('success', 'Your store ad is now live!');
+    }
+
+    public function toggleAd(Request $request, Ad $ad): RedirectResponse
+    {
+        if ($ad->shop_id !== $request->user()->shop?->id) {
+            abort(403);
+        }
+
+        $ad->update(['is_active' => ! $ad->is_active]);
+
+        return back()->with('success', 'Ad status updated.');
+    }
+
+    public function destroyAd(Request $request, Ad $ad): RedirectResponse
+    {
+        if ($ad->shop_id !== $request->user()->shop?->id) {
+            abort(403);
+        }
+
+        $ad->delete();
+
+        return back()->with('success', 'Ad removed.');
     }
 
     public function orders(Request $request): View
