@@ -1097,7 +1097,7 @@ services:
 ## 17. Build Progress Checklist
 
 - [x] **Phase 0:** Bootstrap (Laravel 11, Sanctum, Scout, Meilisearch, Excel, `config/nearbi.php`, `docker-compose.yml`)
-- [ ] **Phase 1:** Database, models, seeders
+- [x] **Phase 1:** Database, models, seeders
 - [ ] **Phase 2:** Auth & RoleMiddleware
 - [ ] **Phase 3:** Shopkeeper shop & listings, Admin verification
 - [ ] **Phase 4:** Core search and location APIs

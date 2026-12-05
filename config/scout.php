@@ -140,15 +140,26 @@ return [
         'host' => env('MEILISEARCH_HOST', 'http://localhost:7700'),
         'key' => env('MEILISEARCH_KEY'),
         'index-settings' => [
-            // 'users' => [
-            //     'filterableAttributes' => ['id', 'name', 'email'],
-            //     'embedders' => [
-            //         'default' => [
-            //             'source' => 'userProvided',
-            //             'dimensions' => 1536,
-            //         ],
-            //     ],
-            // ],
+            \App\Models\Product::class => [
+                'searchableAttributes' => [
+                    'name',
+                    'brand',
+                    'category',
+                    'barcode',
+                    'tags',
+                    'description',
+                ],
+                'filterableAttributes' => [
+                    'category_id',
+                    'brand_id',
+                    'is_active',
+                    'is_verified',
+                    'created_by',
+                ],
+                'typoTolerance' => [
+                    'enabled' => true,
+                ],
+            ],
         ],
         'model-settings' => [
             // User::class => [
