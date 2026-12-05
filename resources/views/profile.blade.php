@@ -21,6 +21,16 @@
             </a>
         </div>
 
+        <!-- Skeleton loading while fetching profile -->
+        <div x-show="loading" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-pulse" aria-busy="true">
+            <div class="lg:col-span-3 flex flex-col gap-3">
+                <div class="h-20 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60"></div>
+                <div class="h-11 rounded-lg bg-light-surface-container"></div>
+                <div class="h-11 rounded-lg bg-light-surface-container"></div>
+            </div>
+            <div class="lg:col-span-9 h-64 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60"></div>
+        </div>
+
         <div x-show="!loading && !loggedIn" class="max-w-md mx-auto w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 p-8 flex flex-col gap-4">
             <h2 class="font-headline text-xl font-bold text-light-on-surface">Sign in to your Nearbi account</h2>
             <p class="text-xs text-light-on-surface-variant">Demo customer: <code>customer@nearbi.com</code> / <code>Customer@1234</code></p>
