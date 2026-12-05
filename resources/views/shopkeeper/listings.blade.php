@@ -9,6 +9,11 @@
                 <h1 class="text-xl sm:text-2xl font-bold text-[#212121]">Inventory &amp; Barcode Scanner</h1>
                 <p class="text-xs sm:text-sm text-[#878787] mt-0.5">Scan a product barcode to auto-fetch details &amp; image, set your price now, or save as draft to price later.</p>
             </div>
+            <a href="{{ route('shopkeeper.upload') }}"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E0E0E0] bg-white text-xs font-semibold text-[#2874F0] hover:bg-[#F0F5FF] transition">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                <span>Bulk Product Upload</span>
+            </a>
         </div>
 
         @if (! $shop || ! $shop->is_verified)
@@ -153,43 +158,28 @@
                 </form>
             </section>
 
-            <!-- Manual Add & Bulk Upload Row -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white rounded-2xl border border-[#E0E0E0] p-5">
-                    <h2 class="font-bold text-[#212121] mb-3 text-sm">Add / Update Listing from Catalogue</h2>
-                    <form method="POST" action="{{ route('shopkeeper.listings.store') }}" class="grid grid-cols-2 gap-3 text-sm">
-                        @csrf
-                        <select name="product_id" required class="col-span-2 px-3 py-2 border border-[#E0E0E0] rounded-lg text-sm">
-                            <option value="">Select Product</option>
-                            @foreach ($products as $p)
-                                <option value="{{ $p->id }}">{{ $p->name }} {{ $p->unit ? "({$p->unit})" : '' }}</option>
-                            @endforeach
-                        </select>
-                        <input type="number" step="0.01" name="price" placeholder="Price (₹)" required class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
-                        <input type="number" name="stock_quantity" placeholder="Stock Qty" required class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
-                        <select name="discount_type" class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
-                            <option value="none">No Discount</option>
-                            <option value="percent">% Off</option>
-                            <option value="flat">Flat ₹ Off</option>
-                        </select>
-                        <input type="number" step="0.01" name="discount_value" value="0" placeholder="Discount Value" class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
-                        <button type="submit" class="col-span-2 py-2.5 bg-[#2874F0] text-white rounded-lg hover:bg-[#1E5BC6] font-bold text-xs uppercase">
-                            Save Listing
-                        </button>
-                    </form>
-                </div>
-
-                <div class="bg-white rounded-2xl border border-[#E0E0E0] p-5">
-                    <h2 class="font-bold text-[#212121] mb-2 text-sm">Bulk CSV / Excel Upload</h2>
-                    <p class="text-xs text-[#878787] mb-3">Columns: barcode, product_name, category, brand, unit, price, stock_quantity, discount_type, discount_value</p>
-                    <form method="POST" action="{{ route('shopkeeper.upload.csv') }}" enctype="multipart/form-data" class="space-y-3 text-sm">
-                        @csrf
-                        <input type="file" name="file" accept=".csv,.xlsx,.xls" required class="block w-full text-xs text-[#212121]">
-                        <button type="submit" class="px-4 py-2 bg-[#212121] text-white rounded-lg hover:opacity-90 text-xs font-bold uppercase">
-                            Queue Upload
-                        </button>
-                    </form>
-                </div>
+            <!-- Manual Add from Catalogue -->
+            <div class="bg-white rounded-2xl border border-[#E0E0E0] p-5">
+                <h2 class="font-bold text-[#212121] mb-3 text-sm">Add / Update Listing from Catalogue</h2>
+                <form method="POST" action="{{ route('shopkeeper.listings.store') }}" class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-sm">
+                    @csrf
+                    <select name="product_id" required class="sm:col-span-2 px-3 py-2 border border-[#E0E0E0] rounded-lg text-sm">
+                        <option value="">Select Product</option>
+                        @foreach ($products as $p)
+                            <option value="{{ $p->id }}">{{ $p->name }} {{ $p->unit ? "({$p->unit})" : '' }}</option>
+                        @endforeach
+                    </select>
+                    <input type="number" step="0.01" name="price" placeholder="Price (₹)" required class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
+                    <input type="number" name="stock_quantity" placeholder="Stock Qty" required class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
+                    <select name="discount_type" class="px-3 py-2 border border-[#E0E0E0] rounded-lg">
+                        <option value="none">No Discount</option>
+                        <option value="percent">% Off</option>
+                        <option value="flat">Flat ₹ Off</option>
+                    </select>
+                    <button type="submit" class="py-2 px-4 bg-[#2874F0] text-white rounded-lg hover:bg-[#1E5BC6] font-bold text-xs uppercase">
+                        Save Listing
+                    </button>
+                </form>
             </div>
 
             <!-- Inventory Table with Draft Filter Tabs -->

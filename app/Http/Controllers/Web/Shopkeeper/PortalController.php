@@ -527,6 +527,16 @@ class PortalController extends Controller
         return back()->with('success', 'Stock confirmed.');
     }
 
+    public function upload(Request $request): View
+    {
+        $shop = $request->user()->shop;
+        $uploadJobs = $shop
+            ? $shop->uploadJobs()->latest()->limit(15)->get()
+            : collect();
+
+        return view('shopkeeper.upload', compact('shop', 'uploadJobs'));
+    }
+
     public function uploadCsv(Request $request, UploadService $uploadService): RedirectResponse
     {
         $shop = $request->user()->shop;

@@ -12,7 +12,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
 </head>
-<body class="bg-[#FFFFFF] text-slate-900 min-h-screen flex flex-col lg:flex-row" x-data="{ mobileNavOpen: false }">
+<body class="bg-[#FFFFFF] text-slate-900 min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row" x-data="{ mobileNavOpen: false }">
 
     @php
         $userShop = auth()->user()?->shop;
@@ -35,9 +35,9 @@
     <div x-show="mobileNavOpen" @click="mobileNavOpen = false" style="display: none;"
          class="lg:hidden fixed inset-0 bg-slate-900/40 z-40"></div>
 
-    <!-- Clean Light Sidebar (Saledash Style) -->
+    <!-- Clean Light Sidebar (Fixed Height — Independent of Main Scroll) -->
     <aside :class="mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-           class="fixed lg:static inset-y-0 left-0 z-50 w-60 lg:w-64 bg-[#F7F8FA] border-r border-slate-200/80 flex-shrink-0 flex flex-col transition-transform duration-200">
+           class="fixed lg:static inset-y-0 left-0 z-50 w-60 lg:w-64 lg:h-full bg-[#F7F8FA] border-r border-slate-200/80 flex-shrink-0 flex flex-col transition-transform duration-200">
         <div class="px-5 h-16 flex items-center justify-between border-b border-slate-200/70">
             <a href="{{ route('shopkeeper.dashboard') }}" class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shadow-xs">
@@ -64,9 +64,14 @@
                         <span>Shop Ads</span>
                     </a>
                     <a href="{{ route('shopkeeper.listings') }}"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.listings') ? 'bg-[#2874F0] text-white font-semibold' : 'text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121]' }}">
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.listings*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121]' }}">
                         <i data-lucide="tag" class="w-4 h-4 shrink-0"></i>
                         <span>Products</span>
+                    </a>
+                    <a href="{{ route('shopkeeper.upload') }}"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.upload*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121]' }}">
+                        <i data-lucide="upload-cloud" class="w-4 h-4 shrink-0"></i>
+                        <span>Bulk Upload</span>
                     </a>
                     <a href="{{ route('shopkeeper.dashboard') }}#store-settings"
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121] transition">

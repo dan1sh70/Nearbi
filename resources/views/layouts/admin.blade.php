@@ -10,8 +10,8 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex">
-    <aside class="w-64 bg-[#172337] text-slate-100 flex-shrink-0 flex flex-col">
+<body class="bg-slate-50 text-slate-900 min-h-screen lg:h-screen lg:overflow-hidden flex">
+    <aside class="w-64 lg:h-full bg-[#172337] text-slate-100 flex-shrink-0 flex flex-col">
         <div class="p-6 border-b border-[#454D5E] flex items-center gap-3">
             <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain bg-white rounded p-0.5">
             <div>

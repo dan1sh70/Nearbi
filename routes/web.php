@@ -92,6 +92,7 @@ Route::prefix('shopkeeper')->name('shopkeeper.')->group(function () {
         Route::patch('/listings/barcode-settings', [PortalController::class, 'saveBarcodeSettings'])->name('listings.barcode-settings');
         Route::patch('/listings/{listing}/publish', [PortalController::class, 'publishDraftListing'])->name('listings.publish');
         Route::patch('/listings/{listing}/confirm', [PortalController::class, 'confirmStock'])->name('listings.confirm');
+        Route::get('/upload', [PortalController::class, 'upload'])->name('upload');
         Route::post('/upload/csv', [PortalController::class, 'uploadCsv'])->name('upload.csv');
 
         Route::get('/ads', [PortalController::class, 'ads'])->name('ads');

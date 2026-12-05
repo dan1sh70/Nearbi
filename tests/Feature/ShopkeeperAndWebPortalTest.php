@@ -575,5 +575,11 @@ class ShopkeeperAndWebPortalTest extends TestCase
         $this->assertFalse($listing->is_draft);
         $this->assertTrue($listing->is_active);
         $this->assertEquals(349.0, $listing->price);
+
+        $this->actingAs($sk)
+            ->get('/shopkeeper/upload')
+            ->assertOk()
+            ->assertSee('Bulk Product Upload')
+            ->assertSee('lg:h-screen lg:overflow-hidden');
     }
 }
