@@ -299,4 +299,65 @@ class ShopkeeperAndWebPortalTest extends TestCase
             'is_verified' => false,
         ]);
     }
+
+    public function test_slug_urls_and_admin_utm_setup_and_click_tracking(): void
+    {
+        $sk = User::create([
+            'name' => 'Slug Owner',
+            'email' => 'slug-owner@nearbi.com',
+            'password' => Hash::make('Pass1234'),
+            'role' => 'shopkeeper',
+        ]);
+        $shop = Shop::create([
+            'user_id' => $sk->id,
+            'name' => 'Indiranagar Organic Store',
+            'slug' => 'indiranagar-organic-store',
+            'address' => '100 Feet Rd',
+            'city' => 'Bengaluru',
+            'latitude' => 12.9716,
+            'longitude' => 77.5946,
+            'is_verified' => true,
+            'is_active' => true,
+            'verification_status' => 'approved',
+        ]);
+        $cat = Category::create(['name' => 'Organic', 'slug' => 'organic-slug']);
+        $product = Product::withoutSyncingToSearch(fn () => Product::create([
+            'category_id' => $cat->id,
+            'name' => 'Organic Honey 250g',
+            'slug' => 'organic-honey-250g',
+            'is_verified' => true,
+            'is_active' => true,
+        ]));
+
+        $this->assertStringEndsWith('/products/organic-honey-250g', route('web.product', $product));
+        $this->assertStringEndsWith('/shops/indiranagar-organic-store', route('web.shop', $shop));
+
+        $this->get('/products/organic-honey-250g')->assertOk()->assertSee('Organic Honey 250g');
+        $this->get('/shops/indiranagar-organic-store')->assertOk()->assertSee('Indiranagar Organic Store');
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'utm-admin@nearbi.com',
+            'password' => Hash::make('Admin@1234'),
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($admin)->get('/admin/utm')->assertOk()->assertSee('UTM Setup');
+
+        $this->actingAs($admin)->post('/admin/utm', [
+            'name' => 'Instagram Honey Launch',
+            'destination_path' => '/products/organic-honey-250g',
+            'utm_source' => 'instagram',
+            'utm_medium' => 'social',
+            'utm_campaign' => 'honey_launch',
+        ])->assertRedirect();
+
+        $utm = \App\Models\UtmLink::where('utm_campaign', 'honey_launch')->firstOrFail();
+        $this->assertEquals(0, $utm->clicks);
+
+        $this->get('/products/organic-honey-250g?utm_source=instagram&utm_medium=social&utm_campaign=honey_launch')
+            ->assertOk();
+
+        $this->assertEquals(1, $utm->fresh()->clicks);
+    }
 }

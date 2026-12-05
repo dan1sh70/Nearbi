@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Web\Admin\ProductController;
 use App\Http\Controllers\Web\Admin\ShopController;
 use App\Http\Controllers\Web\Admin\UserController;
+use App\Http\Controllers\Web\Admin\UtmController;
 use App\Http\Controllers\Web\CustomerWebController;
 use App\Http\Controllers\Web\Shopkeeper\PortalController;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +64,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/ads', [BannerAdController::class, 'storeAd'])->name('ads.store');
         Route::patch('/ads/{ad}/toggle', [BannerAdController::class, 'toggleAd'])->name('ads.toggle');
         Route::delete('/ads/{ad}', [BannerAdController::class, 'destroyAd'])->name('ads.destroy');
+
+        Route::get('/utm', [UtmController::class, 'index'])->name('utm.index');
+        Route::post('/utm', [UtmController::class, 'store'])->name('utm.store');
+        Route::patch('/utm/{utmLink}/toggle', [UtmController::class, 'toggle'])->name('utm.toggle');
+        Route::delete('/utm/{utmLink}', [UtmController::class, 'destroy'])->name('utm.destroy');
     });
 });
 

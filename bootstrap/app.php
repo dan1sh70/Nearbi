@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureShopVerified;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\TrackUtmVisits;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->web(append: [
+            TrackUtmVisits::class,
+        ]);
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'shop.verified' => EnsureShopVerified::class,

@@ -151,11 +151,11 @@
                 <template x-for="item in results" :key="item.product.id">
                     <div class="p-4 space-y-3">
                         <div class="flex gap-4">
-                            <a :href="'/products/' + item.product.id" class="w-20 h-20 border border-fk-border/60 rounded-[2px] p-1 flex items-center justify-center shrink-0 bg-white">
+                            <a :href="'/products/' + (item.product.slug || item.product.id)" class="w-20 h-20 border border-fk-border/60 rounded-[2px] p-1 flex items-center justify-center shrink-0 bg-white">
                                 <img :src="item.product.image || 'https://placehold.co/96x96?text=Item'" :alt="item.product.name" class="max-h-full max-w-full object-contain">
                             </a>
                             <div class="flex-1 min-w-0">
-                                <a :href="'/products/' + item.product.id" class="text-sm font-semibold text-fk-ink hover:text-fk-blue block truncate"
+                                <a :href="'/products/' + (item.product.slug || item.product.id)" class="text-sm font-semibold text-fk-ink hover:text-fk-blue block truncate"
                                    x-text="item.product.name + (item.product.unit ? ' (' + item.product.unit + ')' : '')"></a>
                                 <div class="text-xs text-fk-muted mt-0.5" x-text="(item.product.brand || '') + (item.product.category ? ' · ' + item.product.category : '')"></div>
                                 <div class="mt-1.5 flex items-center gap-2">
@@ -163,7 +163,7 @@
                                           x-text="item.summary.shop_count + ' shops'"></span>
                                     <span class="text-xs font-bold text-fk-ink tabular-nums"
                                           x-text="'₹' + item.summary.min_price + ' – ₹' + item.summary.max_price"></span>
-                                    <a :href="'/products/' + item.product.id" class="ml-auto text-xs font-semibold text-fk-blue hover:underline">Compare →</a>
+                                    <a :href="'/products/' + (item.product.slug || item.product.id)" class="ml-auto text-xs font-semibold text-fk-blue hover:underline">Compare →</a>
                                 </div>
                             </div>
                         </div>
@@ -176,7 +176,7 @@
                                      :class="selectedShopId === shop.shop_id ? 'bg-[#F0F5FF]' : 'hover:bg-white'">
                                     <div class="min-w-0 flex-1">
                                         <div class="flex items-center gap-1.5 flex-wrap">
-                                            <a :href="'/shops/' + shop.shop_id" @click.stop class="text-xs font-bold text-fk-ink hover:text-fk-blue" x-text="shop.name"></a>
+                                            <a :href="'/shops/' + (shop.slug || shop.shop_id)" @click.stop class="text-xs font-bold text-fk-ink hover:text-fk-blue" x-text="shop.name"></a>
                                             <template x-for="badge in shop.badges" :key="badge">
                                                 <span class="px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold uppercase"
                                                       :class="badge === 'cheapest' ? 'bg-fk-green text-white' : 'bg-[#F0F5FF] text-fk-blue'"

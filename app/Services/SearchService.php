@@ -283,6 +283,7 @@ class SearchService
 
             $markers[$shop->id] = [
                 'shop_id' => $shop->id,
+                'slug' => $shop->slug,
                 'name' => $shop->name,
                 'lat' => (float) $shop->latitude,
                 'lng' => (float) $shop->longitude,
@@ -348,6 +349,7 @@ class SearchService
 
                 $shopEntries->push([
                     'shop_id' => $shop->id,
+                    'slug' => $shop->slug,
                     'name' => $shop->name,
                     'address' => $shop->address,
                     'phone' => $shop->phone,
