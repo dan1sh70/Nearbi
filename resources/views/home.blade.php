@@ -10,9 +10,10 @@
     <main class="flex-1 w-full py-3 px-2 sm:px-4">
         <div class="max-w-[1440px] mx-auto space-y-3">
 
-            <!-- Flipkart Signature Horizontal Category + Subcategory Strip -->
-            <section aria-label="Categories" class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] px-4 py-3">
-                <div class="flex items-center justify-between gap-6 overflow-x-auto sm:overflow-visible">
+            <!-- Flipkart Signature Horizontal Category + Subcategory Strip (No X-Axis Overflow) -->
+            <section aria-label="Categories" x-data="{ activeCat: null }" @mouseleave="activeCat = null"
+                     class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] relative">
+                <div class="px-4 py-3 flex items-center justify-between gap-6 overflow-x-auto">
                     @php
                         $iconMap = [
                             'groceries-staples' => 'shopping-basket',
@@ -26,9 +27,10 @@
                         ];
                     @endphp
                     @foreach ($categories as $cat)
-                        <div class="relative group shrink-0 min-w-[88px] text-center">
+                        <div class="shrink-0 min-w-[88px] text-center"
+                             @mouseenter="activeCat = {{ $cat->children->isNotEmpty() ? $cat->id : 'null' }}">
                             <a href="{{ route('web.search', ['q' => Str::before($cat->name, ' '), 'category_id' => $cat->id]) }}"
-                               class="flex flex-col items-center gap-1.5">
+                               class="flex flex-col items-center gap-1.5 group">
                                 <div class="w-12 h-12 rounded-full bg-[#F0F5FF] overflow-hidden flex items-center justify-center text-fk-blue group-hover:bg-fk-blue group-hover:text-white transition">
                                     @if ($cat->image)
                                         <img src="{{ $cat->image }}" alt="{{ $cat->name }}" class="w-full h-full object-cover">
@@ -43,22 +45,25 @@
                                     @endif
                                 </span>
                             </a>
-
-                            @if ($cat->children->isNotEmpty())
-                                <div class="hidden group-hover:block absolute left-1/2 -translate-x-1/2 top-full pt-2 w-48 z-30 text-left">
-                                    <div class="bg-white border border-fk-border rounded-[4px] shadow-lg py-1.5">
-                                        @foreach ($cat->children as $child)
-                                            <a href="{{ route('web.search', ['q' => Str::before($child->name, ' '), 'category_id' => $child->id]) }}"
-                                               class="block px-3.5 py-1.5 text-xs text-fk-ink hover:bg-[#F0F5FF] hover:text-fk-blue font-medium">
-                                                {{ $child->name }}
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            @endif
                         </div>
                     @endforeach
                 </div>
+
+                <!-- Full-width Subcategory Tray (never overflows horizontally) -->
+                @foreach ($categories as $cat)
+                    @if ($cat->children->isNotEmpty())
+                        <div x-show="activeCat === {{ $cat->id }}" style="display: none;"
+                             class="border-t border-fk-border bg-[#FAFAFA] px-5 py-3 flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-bold uppercase text-fk-muted mr-2">{{ $cat->name }}:</span>
+                            @foreach ($cat->children as $child)
+                                <a href="{{ route('web.search', ['q' => Str::before($child->name, ' '), 'category_id' => $child->id]) }}"
+                                   class="px-3 py-1 rounded-[2px] bg-white border border-fk-border text-xs font-medium text-fk-ink hover:border-fk-blue hover:text-fk-blue transition">
+                                    {{ $child->name }}
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                @endforeach
             </section>
 
             <!-- Auto Carousel WITHOUT Arrow Overlay Buttons — Uses Nav Buttons Instead -->
@@ -237,6 +242,47 @@
                     </div>
                 </div>
             </section>
+
+            <!-- Category-Wise Product Sections (Only categories with in-stock products) -->
+            @foreach ($categorySections as $section)
+                <section class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px]">
+                    <div class="px-5 py-4 border-b border-fk-border flex items-center justify-between">
+                        <div>
+                            <h2 class="text-lg font-bold text-fk-ink">Best of {{ $section['category']->name }}</h2>
+                            <p class="text-xs text-fk-muted">In stock at nearby stores</p>
+                        </div>
+                        <a href="{{ route('web.search', ['q' => Str::before($section['category']->name, ' '), 'category_id' => $section['category']->id]) }}"
+                           class="w-7 h-7 rounded-full bg-fk-blue text-white flex items-center justify-center hover:bg-fk-blue-dark transition"
+                           aria-label="Explore {{ $section['category']->name }}">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+
+                    <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        @foreach ($section['products'] as $prod)
+                            <a href="{{ route('web.product', $prod) }}"
+                               class="border border-fk-border/80 rounded-[4px] p-4 flex flex-col items-center text-center hover:shadow-md hover:-translate-y-0.5 transition bg-white">
+                                <div class="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center mb-3 overflow-hidden">
+                                    @if ($prod->images[0] ?? null)
+                                        <img src="{{ $prod->images[0] }}" alt="{{ $prod->name }}" class="max-h-full max-w-full object-contain hover:scale-105 transition">
+                                    @else
+                                        <i data-lucide="package" class="w-12 h-12 text-slate-300"></i>
+                                    @endif
+                                </div>
+                                <div class="text-sm font-medium text-fk-ink line-clamp-1">
+                                    {{ $prod->name }} {{ $prod->unit }}
+                                </div>
+                                <div class="text-sm font-bold text-fk-ink mt-1 tabular-nums">
+                                    From ₹{{ number_format((float) $prod->listings_min_discounted_price, 0) }}
+                                </div>
+                                <div class="mt-1 px-2 py-0.5 rounded-[2px] bg-[#E8F5E9] text-fk-green text-[11px] font-bold">
+                                    {{ $prod->listings_count }} {{ Str::plural('shop', $prod->listings_count) }} nearby
+                                </div>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endforeach
 
             <!-- Verified Neighbourhood Shops -->
             <section class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px]">
