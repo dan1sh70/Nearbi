@@ -11,14 +11,13 @@
             background: #FFFFFF;
             color: #191B23;
             font-family: 'Inter', sans-serif;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 12px;
             padding: 4px 10px;
             border-radius: 9999px;
             border: 1px solid #C3C6D7;
             box-shadow: 0 4px 10px rgba(25, 27, 35, 0.14);
             white-space: nowrap;
-            transition: transform 180ms ease;
         }
         .stitch-pin.cheapest {
             background: #BA0035;
@@ -26,23 +25,19 @@
             border: 2px solid #FFFFFF;
             box-shadow: 0 6px 16px rgba(186, 0, 53, 0.35);
         }
-        .stitch-pin.active {
-            transform: scale(1.12);
-            border-color: #004AC6;
-        }
     </style>
 @endpush
 
 @section('header_search')
-    <div class="flex-1 max-w-xl relative" x-data>
+    <div class="flex-1 max-w-2xl">
         <form @submit.prevent="window.dispatchEvent(new CustomEvent('nearbi-search-submit', { detail: document.getElementById('sticky-q').value }))"
               role="search"
-              class="flex items-center w-full rounded-full bg-light-surface-container-low border border-light-outline-variant focus-within:bg-light-surface-container-lowest focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 px-4 py-1 gap-2 transition">
-            <i data-lucide="search" class="w-4 h-4 text-light-on-surface-variant shrink-0"></i>
-            <input id="sticky-q" type="search" value="{{ request('q', 'Amul Butter') }}" placeholder="Search for any item near you…"
-                   class="w-full border-0 bg-transparent py-1 text-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0 focus:outline-none">
-            <button type="submit" class="px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container text-xs font-semibold shrink-0">
-                Search
+              class="flex items-stretch w-full rounded-lg overflow-hidden bg-white shadow-sm focus-within:ring-2 focus-within:ring-amber-400">
+            <input id="sticky-q" type="search" value="{{ request('q', 'Amul Butter') }}" placeholder="Search Amul butter, paracetamol, USB-C cables, shops..."
+                   class="flex-1 border-0 bg-transparent px-4 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-0 focus:outline-none">
+            <button type="submit" aria-label="Search"
+                    class="px-5 bg-amber-400 hover:bg-amber-500 text-slate-950 font-semibold flex items-center justify-center transition">
+                <i data-lucide="search" class="w-4 h-4"></i>
             </button>
         </form>
     </div>
@@ -52,197 +47,188 @@
     <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 max-w-[1920px] w-full mx-auto"
           x-data="stitchSearchMap()" x-init="init()">
 
-        <!-- LEFT COLUMN: Filters, Sort & Grouped Results (5 cols) -->
-        <section aria-label="Search results" class="lg:col-span-5 flex flex-col border-r border-light-outline-variant bg-light-surface">
-
-            <!-- Sticky Filter & Sort Bar -->
-            <div class="bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-4 flex flex-col gap-3">
-                <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <div class="flex items-baseline gap-2">
-                        <h1 class="font-title text-lg font-semibold text-light-on-surface" x-text="q || 'Search'"></h1>
-                        <span class="text-xs text-light-on-surface-variant tabular-nums" x-text="totalProducts + ' products · ' + markersCount + ' shops'"></span>
+        <!-- LEFT SIDEBAR: Amazon/Flipkart-Style Filters (2 cols) -->
+        <aside aria-label="Search filters" class="lg:col-span-2 bg-white border-r border-slate-200 p-4 space-y-5">
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Location &amp; Radius</h2>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-800">
+                        <span>Distance</span>
+                        <span class="text-light-primary tabular-nums" x-text="radius + ' km'"></span>
                     </div>
-
-                    <select x-model="sort" @change="search()" aria-label="Sort results"
-                            class="rounded-full border border-light-outline-variant bg-light-surface-container-low pl-3 pr-8 py-1 text-xs font-semibold text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
-                        <option value="price">Cheapest first</option>
-                        <option value="distance">Nearest first</option>
-                        <option value="relevance">Relevance</option>
-                    </select>
-                </div>
-
-                <!-- Minimal Filter Row -->
-                <div class="flex items-center gap-2 flex-wrap">
-                    <div class="flex items-center gap-2 bg-light-surface-container-low px-3 py-1 rounded-full border border-light-outline-variant">
-                        <input type="range" min="1" max="25" step="1" x-model.number="radius" @change="updateMapCenter(); search();"
-                               aria-label="Search radius in kilometres" class="w-16 accent-[#004AC6] cursor-pointer">
-                        <span class="font-label text-xs font-semibold text-light-primary tabular-nums" x-text="radius + ' km'"></span>
-                    </div>
-
-                    <button type="button" @click="inStock = !inStock; search();" :aria-pressed="inStock"
-                            class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition"
-                            :class="inStock ? 'bg-light-primary text-light-on-primary' : 'bg-light-surface-container-low text-light-on-surface border border-light-outline-variant'">
-                        <span>In stock</span>
-                    </button>
-
-                    <button type="button" @click="openNow = !openNow; search();" :aria-pressed="openNow"
-                            class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition"
-                            :class="openNow ? 'bg-light-primary text-light-on-primary' : 'bg-light-surface-container-low text-light-on-surface border border-light-outline-variant'">
-                        <span>Open now</span>
-                    </button>
-
+                    <input type="range" min="1" max="25" step="1" x-model.number="radius" @change="updateMapCenter(); search();"
+                           class="w-full accent-[#004AC6] cursor-pointer">
                     <button type="button" @click="useGps()"
-                            class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary text-xs font-semibold text-light-primary">
-                        <span>Use GPS</span>
+                            class="w-full py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 flex items-center justify-center gap-1.5">
+                        <i data-lucide="crosshair" class="w-3.5 h-3.5 text-light-primary"></i>
+                        <span>Use My GPS</span>
                     </button>
                 </div>
             </div>
 
-            <!-- PROPER STITCH LOADING SKELETONS -->
-            <div x-show="loading" class="p-6 flex flex-col gap-5" aria-busy="true" aria-label="Loading nearby shops">
-                <div class="flex items-center gap-3 pb-3 border-b border-light-outline-variant/60 animate-pulse">
-                    <div class="w-12 h-12 rounded-md bg-light-surface-container-high shrink-0"></div>
-                    <div class="flex flex-col gap-2 flex-1">
-                        <div class="h-4 w-48 rounded-full bg-light-surface-container-high"></div>
-                        <div class="h-3 w-32 rounded-full bg-light-surface-container"></div>
-                    </div>
+            <div class="border-t border-slate-100 pt-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Availability</h2>
+                <div class="space-y-2 text-xs font-medium text-slate-700">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" x-model="inStock" @change="search()" class="rounded text-light-primary">
+                        <span>In Stock Only</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" x-model="openNow" @change="search()" class="rounded text-light-primary">
+                        <span>Open Now</span>
+                    </label>
                 </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Sort By</h2>
+                <div class="space-y-1.5 text-xs">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="sort" value="price" x-model="sort" @change="search()" class="text-light-primary">
+                        <span>Price: Low to High</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="sort" value="distance" x-model="sort" @change="search()" class="text-light-primary">
+                        <span>Distance: Nearest First</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="sort" value="relevance" x-model="sort" @change="search()" class="text-light-primary">
+                        <span>Relevance</span>
+                    </label>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER COLUMN: E-Commerce Product & Shop Results (5 cols) -->
+        <section aria-label="Search results" class="lg:col-span-5 bg-light-surface border-r border-slate-200 flex flex-col">
+            <div class="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-2">
+                <div class="text-xs text-slate-600">
+                    Results for <strong class="text-slate-900" x-text="'“' + q + '”'"></strong>
+                    <span class="ml-1 text-slate-400 tabular-nums" x-text="'(' + totalProducts + ' products · ' + markersCount + ' shops)'"></span>
+                </div>
+            </div>
+
+            <!-- SKELETON LOADING -->
+            <div x-show="loading" class="p-5 flex flex-col gap-4" aria-busy="true">
                 <template x-for="n in [1, 2, 3]" :key="n">
-                    <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 animate-pulse">
-                        <div class="flex items-start justify-between gap-4">
-                            <div class="flex flex-col gap-2 flex-1">
-                                <div class="flex items-center gap-2">
-                                    <div class="h-4 w-40 rounded-full bg-light-surface-container-high"></div>
-                                    <div class="h-4 w-16 rounded-full bg-light-surface-container"></div>
-                                </div>
-                                <div class="h-3 w-56 rounded-full bg-light-surface-container"></div>
-                            </div>
-                            <div class="h-5 w-14 rounded-full bg-light-surface-container-high"></div>
-                        </div>
-                        <div class="flex items-center justify-between pt-3 border-t border-light-surface-container">
-                            <div class="h-3 w-28 rounded-full bg-light-surface-container"></div>
-                            <div class="flex gap-2">
-                                <div class="h-7 w-24 rounded-full bg-light-surface-container"></div>
-                                <div class="h-7 w-24 rounded-full bg-light-surface-container-high"></div>
+                    <div class="rounded-xl bg-white border border-slate-200 p-4 flex flex-col gap-3 animate-pulse">
+                        <div class="flex gap-3">
+                            <div class="w-16 h-16 rounded-lg bg-slate-200 shrink-0"></div>
+                            <div class="flex-1 space-y-2">
+                                <div class="h-4 w-48 rounded bg-slate-200"></div>
+                                <div class="h-3 w-32 rounded bg-slate-100"></div>
                             </div>
                         </div>
+                        <div class="h-14 rounded-lg bg-slate-100"></div>
                     </div>
                 </template>
             </div>
 
-            <!-- LIVE RESULTS LIST -->
-            <div x-show="!loading && results.length > 0" class="p-6 flex flex-col gap-6">
+            <!-- LIVE RESULTS -->
+            <div x-show="!loading && results.length > 0" class="p-5 flex flex-col gap-5">
                 <template x-for="item in results" :key="item.product.id">
-                    <div class="flex flex-col gap-3">
-                        <div class="flex items-center gap-3">
+                    <div class="rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 flex items-center gap-4">
                             <img :src="item.product.image || 'https://placehold.co/96x96?text=Item'" :alt="item.product.name"
-                                 class="w-12 h-12 rounded-md object-cover border border-light-outline-variant bg-light-surface-container-lowest shrink-0">
+                                 class="w-16 h-16 rounded-lg object-cover border border-slate-200 bg-slate-50 shrink-0">
                             <div class="flex-1 min-w-0">
-                                <div class="flex items-center justify-between gap-2">
-                                    <h2 class="font-title text-base font-semibold text-light-on-surface truncate"
-                                        x-text="item.product.name + (item.product.unit ? ' (' + item.product.unit + ')' : '')"></h2>
-                                    <a :href="'/products/' + item.product.id" class="font-label text-xs font-semibold text-light-primary hover:underline shrink-0"
-                                       x-text="'Compare ' + item.summary.shop_count + ' →'"></a>
+                                <div class="text-[11px] font-semibold text-light-primary" x-text="item.product.brand || item.product.category || 'Catalogue'"></div>
+                                <h2 class="font-title text-base font-bold text-slate-900 truncate"
+                                    x-text="item.product.name + (item.product.unit ? ' (' + item.product.unit + ')' : '')"></h2>
+                                <div class="flex items-center justify-between gap-2 mt-1">
+                                    <span class="text-xs text-slate-500 tabular-nums"
+                                          x-text="'₹' + item.summary.min_price + ' – ₹' + item.summary.max_price + ' · ' + item.summary.shop_count + ' shops'"></span>
+                                    <a :href="'/products/' + item.product.id" class="text-xs font-bold text-light-primary hover:underline">Compare all →</a>
                                 </div>
-                                <p class="text-xs text-light-on-surface-variant tabular-nums"
-                                   x-text="'₹' + item.summary.min_price + ' – ₹' + item.summary.max_price + ' across ' + item.summary.shop_count + ' shops'"></p>
                             </div>
                         </div>
 
-                        <template x-for="shop in item.shops" :key="shop.shop_id">
-                            <article @mouseenter="highlightPin(shop.shop_id)" @click="focusShop(shop)"
-                                     class="rounded-lg bg-light-surface-container-lowest p-4 flex items-center justify-between gap-4 cursor-pointer transition border"
-                                     :class="selectedShopId === shop.shop_id ? 'border-light-primary ring-1 ring-light-primary/20' : 'border-light-outline-variant hover:border-light-primary'">
-                                <div class="flex flex-col gap-1 min-w-0">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <a :href="'/shops/' + shop.shop_id" @click.stop class="font-title text-sm font-semibold text-light-on-surface hover:text-light-primary" x-text="shop.name"></a>
-                                        <template x-for="badge in shop.badges" :key="badge">
-                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold"
-                                                  :class="badge === 'cheapest' ? 'bg-deal-container text-on-deal-container' : (badge === 'nearest' ? 'bg-light-surface-variant text-light-on-surface-variant' : 'bg-in-stock-container text-on-in-stock-container')"
-                                                  x-text="badge.replace('_', ' ')"></span>
-                                        </template>
+                        <div class="divide-y divide-slate-100">
+                            <template x-for="shop in item.shops" :key="shop.shop_id">
+                                <div @mouseenter="selectedShopId = shop.shop_id" @click="focusShop(shop)"
+                                     class="p-3.5 sm:px-4 flex items-center justify-between gap-3 cursor-pointer transition"
+                                     :class="selectedShopId === shop.shop_id ? 'bg-blue-50/60' : 'hover:bg-slate-50'">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <a :href="'/shops/' + shop.shop_id" @click.stop class="font-title text-sm font-bold text-slate-900 hover:text-light-primary" x-text="shop.name"></a>
+                                            <template x-for="badge in shop.badges" :key="badge">
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                                                      :class="badge === 'cheapest' ? 'bg-deal-container text-on-deal-container' : (badge === 'nearest' ? 'bg-blue-100 text-blue-800' : 'bg-in-stock-container text-on-in-stock-container')"
+                                                      x-text="badge.replace('_', ' ')"></span>
+                                            </template>
+                                        </div>
+                                        <div class="text-xs text-slate-500 mt-0.5 tabular-nums">
+                                            <span class="font-semibold text-slate-700" x-text="shop.distance_km + ' km'"></span> ·
+                                            <span x-text="shop.address"></span> ·
+                                            <span class="font-semibold" :class="shop.is_open_now ? 'text-in-stock' : 'text-closed'" x-text="shop.is_open_now ? 'Open' : 'Closed'"></span>
+                                        </div>
                                     </div>
-                                    <div class="flex items-center gap-1.5 flex-wrap text-xs text-light-on-surface-variant tabular-nums">
-                                        <span class="font-medium text-light-on-surface" x-text="shop.distance_km + ' km'"></span>
-                                        <span>·</span>
-                                        <span x-text="shop.address"></span>
-                                        <span>·</span>
-                                        <span class="font-medium" :class="shop.is_open_now ? 'text-open-now' : 'text-closed'" x-text="shop.is_open_now ? 'Open' : 'Closed'"></span>
-                                    </div>
-                                </div>
 
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <div class="text-right mr-1">
-                                        <div class="font-title text-base font-bold text-light-on-surface tabular-nums" x-text="'₹' + shop.discounted_price"></div>
-                                        <div x-show="shop.discounted_price < shop.price" class="text-xs text-light-on-surface-variant line-through tabular-nums" x-text="'₹' + shop.price"></div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <div class="text-right mr-1 tabular-nums">
+                                            <div class="text-base font-extrabold text-slate-900" x-text="'₹' + shop.discounted_price"></div>
+                                            <div x-show="shop.discounted_price < shop.price" class="text-[11px] text-slate-400 line-through" x-text="'₹' + shop.price"></div>
+                                        </div>
+                                        <button type="button" @click.stop="showInbuiltRoute(shop.shop_id, shop.name, shop.location.lat, shop.location.lng, shop.directions_url)"
+                                                class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-bold">
+                                            Route
+                                        </button>
+                                        <a :href="shop.directions_url" target="_blank" @click.stop
+                                           class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                                            G-Maps ↗
+                                        </a>
                                     </div>
-                                    <button type="button" @click.stop="showInbuiltRoute(shop.shop_id, shop.name, shop.location.lat, shop.location.lng, shop.directions_url)"
-                                            class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition"
-                                            :class="selectedShopId === shop.shop_id ? 'bg-light-primary text-light-on-primary' : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low'">
-                                        <span>Route</span>
-                                    </button>
-                                    <a :href="shop.directions_url" target="_blank" @click.stop title="Navigate in Google Maps"
-                                       class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-xs font-semibold text-light-on-surface hover:border-light-primary">
-                                        <span>G-Maps ↗</span>
-                                    </a>
                                 </div>
-                            </article>
-                        </template>
+                            </template>
+                        </div>
                     </div>
                 </template>
             </div>
 
             <!-- EMPTY STATE -->
             <div x-show="!loading && searched && results.length === 0" class="p-8 flex flex-col items-center text-center gap-4 my-auto">
-                <div class="w-14 h-14 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary">
+                <div class="w-14 h-14 rounded-full bg-white border border-slate-200 flex items-center justify-center text-light-primary shadow-sm">
                     <i data-lucide="map-pin-off" class="w-7 h-7"></i>
                 </div>
                 <div class="max-w-sm">
-                    <h2 class="font-headline text-lg font-bold text-light-on-surface" x-text="suggestions?.message || 'No shops in range have this in stock'"></h2>
-                    <p class="text-sm text-light-on-surface-variant mt-1">Try expanding your radius or turning off filters.</p>
+                    <h2 class="font-headline text-lg font-bold text-slate-900" x-text="suggestions?.message || 'No shops in range'"></h2>
+                    <p class="text-xs text-slate-500 mt-1">Expand your search radius or reset filters.</p>
                 </div>
-                <div class="flex items-center gap-3 flex-wrap justify-center">
+                <div class="flex gap-2">
                     <template x-if="suggestions?.expanded_radius_km">
                         <button type="button" @click="radius = suggestions.expanded_radius_km; updateMapCenter(); search();"
-                                class="px-5 py-2 rounded-full bg-light-primary text-light-on-primary text-xs font-semibold hover:bg-light-primary-container">
-                            Expand radius to <span x-text="suggestions.expanded_radius_km"></span> km
+                                class="px-4 py-2 rounded-lg bg-light-primary text-white text-xs font-bold">
+                            Expand to <span x-text="suggestions.expanded_radius_km"></span> km
                         </button>
                     </template>
                     <button type="button" @click="openNow = false; inStock = true; radius = 10; updateMapCenter(); search();"
-                            class="px-5 py-2 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-xs font-semibold text-light-on-surface hover:bg-light-surface-container-low">
+                            class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700">
                         Reset filters
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- RIGHT COLUMN: Interactive Leaflet Map with In-Built Directions (7 cols) -->
+        <!-- RIGHT COLUMN: Sticky Interactive Leaflet Map (5 cols) -->
         <aside aria-label="Interactive neighbourhood map"
-               class="lg:col-span-7 relative bg-light-surface-container-low lg:sticky lg:top-[61px] min-h-[520px] lg:h-[calc(100vh-61px)] overflow-hidden">
+               class="lg:col-span-5 relative bg-slate-100 lg:sticky lg:top-[96px] min-h-[500px] lg:h-[calc(100vh-96px)] overflow-hidden">
             <div id="nearbi-map" class="w-full h-full z-10"></div>
 
             <!-- Floating In-Built Route Banner -->
             <div x-show="activeRoute" style="display: none;"
-                 class="absolute top-4 left-4 right-4 sm:right-auto sm:w-96 z-20 rounded-xl bg-light-surface-container-lowest/95 backdrop-blur border border-light-primary/30 shadow-lg p-4 flex items-center justify-between gap-3">
+                 class="absolute top-4 left-4 right-4 z-20 rounded-xl bg-white/95 backdrop-blur border border-light-primary/30 shadow-lg p-3.5 flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                    <div class="text-xs font-semibold text-light-primary uppercase tracking-wide">In-built Route</div>
-                    <div class="font-title text-sm font-bold text-light-on-surface truncate" x-text="activeRoute?.name"></div>
-                    <div class="text-xs text-light-on-surface-variant tabular-nums" x-text="activeRoute?.summary"></div>
+                    <div class="text-[10px] font-bold text-light-primary uppercase tracking-wider">In-Built Route</div>
+                    <div class="text-sm font-bold text-slate-900 truncate" x-text="activeRoute?.name"></div>
+                    <div class="text-xs text-slate-600 tabular-nums" x-text="activeRoute?.summary"></div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                     <a :href="activeRoute?.googleMapsUrl" target="_blank"
-                       class="px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary text-xs font-semibold hover:bg-light-primary-container">
+                       class="px-3 py-1.5 rounded-lg bg-light-primary text-white text-xs font-bold hover:bg-light-primary-container">
                         Google Maps ↗
                     </a>
-                    <button type="button" @click="clearRoute()" class="p-1 text-light-on-surface-variant hover:text-light-on-surface text-lg leading-none">&times;</button>
+                    <button type="button" @click="clearRoute()" class="p-1 text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
                 </div>
-            </div>
-
-            <!-- Map Legend -->
-            <div class="absolute bottom-5 left-5 z-20 px-3 py-1.5 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant shadow-sm flex items-center gap-3 text-xs font-semibold text-light-on-surface-variant">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-deal"></span> Cheapest</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-primary"></span> In stock</span>
-                <span class="text-light-on-surface-variant/70">OpenStreetMap</span>
             </div>
         </aside>
     </main>
@@ -328,7 +314,8 @@
                 navigator.geolocation.getCurrentPosition((pos) => {
                     this.lat = Number(pos.coords.latitude.toFixed(6));
                     this.lng = Number(pos.coords.longitude.toFixed(6));
-                    document.getElementById('header-location-label').textContent = `${this.lat.toFixed(3)}, ${this.lng.toFixed(3)}`;
+                    const lbl = document.getElementById('header-location-label');
+                    if (lbl) lbl.textContent = `${this.lat.toFixed(3)}, ${this.lng.toFixed(3)}`;
                     this.updateMapCenter();
                     this.search();
                 });
@@ -394,8 +381,8 @@
                             </div>
                             <div style="display:flex;gap:6px;flex-wrap:wrap;">
                                 <button onclick="window.dispatchEvent(new CustomEvent('nearbi-show-route',{detail:{shopId:${m.shop_id},name:'${safeName}',lat:${m.lat},lng:${m.lng},googleMapsUrl:'${gMapsUrl}'}}))"
-                                        style="padding:4px 10px;background:#004AC6;border:none;border-radius:9999px;font-size:11px;font-weight:600;color:#fff;cursor:pointer;">Show Route</button>
-                                <a href="${gMapsUrl}" target="_blank" style="padding:4px 10px;border:1px solid #C3C6D7;border-radius:9999px;font-size:11px;font-weight:600;color:#191B23;text-decoration:none;">Google Maps ↗</a>
+                                        style="padding:4px 10px;background:#004AC6;border:none;border-radius:6px;font-size:11px;font-weight:600;color:#fff;cursor:pointer;">Show Route</button>
+                                <a href="${gMapsUrl}" target="_blank" style="padding:4px 10px;border:1px solid #C3C6D7;border-radius:6px;font-size:11px;font-weight:600;color:#191B23;text-decoration:none;">Google Maps ↗</a>
                             </div>
                         </div>
                     `;
@@ -429,9 +416,7 @@
                         const mins = Math.max(1, Math.round(route.duration / 60));
                         summaryText = `${km} km · ~${mins} min walk`;
                     }
-                } catch (_) {
-                    // Fallback to direct line when offline
-                }
+                } catch (_) {}
 
                 const line = L.polyline(coords, {
                     color: '#004AC6',
@@ -447,10 +432,6 @@
             clearRoute() {
                 this.activeRoute = null;
                 if (this.routeLayer) this.routeLayer.clearLayers();
-            },
-
-            highlightPin(shopId) {
-                this.selectedShopId = shopId;
             },
 
             focusShop(shop) {
