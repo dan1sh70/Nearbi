@@ -1,0 +1,235 @@
+<?php
+
+namespace App\Http\Controllers\Web\Shopkeeper;
+
+use App\Http\Controllers\Controller;
+use App\Jobs\SyncProductToSearch;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\Shop;
+use App\Models\ShopListing;
+use App\Services\OrderService;
+use App\Services\UploadService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class PortalController extends Controller
+{
+    public function showLogin(): View|RedirectResponse
+    {
+        if (Auth::check() && Auth::user()->isShopkeeper()) {
+            return redirect()->route('shopkeeper.dashboard');
+        }
+
+        return view('shopkeeper.login');
+    }
+
+    public function login(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            return back()->withErrors(['email' => 'Invalid email or password.'])->onlyInput('email');
+        }
+
+        $user = Auth::user();
+        if (! $user->isShopkeeper() || ! $user->is_active) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors(['email' => 'Shopkeeper account required.'])->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('shopkeeper.dashboard'));
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('shopkeeper.login');
+    }
+
+    public function dashboard(Request $request): View
+    {
+        $shop = $request->user()->shop;
+        $stats = [
+            'listings_count' => $shop ? $shop->listings()->count() : 0,
+            'low_stock_count' => $shop ? $shop->listings()->where('stock_quantity', '<=', 3)->count() : 0,
+            'pending_orders' => $shop ? $shop->orders()->where('status', 'pending')->count() : 0,
+            'total_orders' => $shop ? $shop->orders()->count() : 0,
+        ];
+
+        return view('shopkeeper.dashboard', compact('shop', 'stats'));
+    }
+
+    public function saveShop(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'phone' => ['required', 'string', 'max:20'],
+            'address' => ['required', 'string'],
+            'city' => ['required', 'string', 'max:100'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'opening_time' => ['nullable', 'string'],
+            'closing_time' => ['nullable', 'string'],
+            'supports_ordering' => ['sometimes', 'boolean'],
+        ]);
+
+        $user = $request->user();
+        $shop = $user->shop;
+
+        if ($shop) {
+            $shop->update([
+                ...$data,
+                'supports_ordering' => $request->boolean('supports_ordering'),
+            ]);
+
+            return back()->with('success', 'Shop profile updated.');
+        }
+
+        $base = Str::slug($data['name']);
+        $slug = $base;
+        $i = 1;
+        while (Shop::where('slug', $slug)->exists()) {
+            $slug = "{$base}-{$i}";
+            $i++;
+        }
+
+        Shop::create([
+            ...$data,
+            'user_id' => $user->id,
+            'slug' => $slug,
+            'supports_ordering' => $request->boolean('supports_ordering'),
+            'working_days' => ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
+            'is_verified' => false,
+            'is_active' => false,
+            'verification_status' => 'pending',
+        ]);
+
+        return back()->with('success', 'Shop created and submitted for admin verification.');
+    }
+
+    public function listings(Request $request): View
+    {
+        $shop = $request->user()->shop;
+        $listings = $shop
+            ? $shop->listings()->with('product.brand')->latest('updated_at')->paginate(20)
+            : collect();
+        $products = Product::where('is_active', true)
+            ->where(fn ($q) => $q->where('is_verified', true)->orWhere('created_by', $request->user()->id))
+            ->orderBy('name')
+            ->get(['id', 'name', 'unit']);
+
+        return view('shopkeeper.listings', compact('shop', 'listings', 'products'));
+    }
+
+    public function storeListing(Request $request): RedirectResponse
+    {
+        $shop = $request->user()->shop;
+        if (! $shop || ! $shop->is_verified) {
+            return back()->withErrors(['shop' => 'Your shop must be verified by admin before adding listings.']);
+        }
+
+        $data = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'price' => ['required', 'numeric', 'min:0.01'],
+            'discount_type' => ['required', 'in:none,percent,flat'],
+            'discount_value' => ['nullable', 'numeric', 'min:0'],
+            'stock_quantity' => ['required', 'integer', 'min:0'],
+        ]);
+
+        ShopListing::updateOrCreate(
+            ['shop_id' => $shop->id, 'product_id' => $data['product_id']],
+            [
+                'price' => $data['price'],
+                'discount_type' => $data['discount_type'],
+                'discount_value' => $data['discount_value'] ?? 0,
+                'stock_quantity' => $data['stock_quantity'],
+                'stock_status' => $data['stock_quantity'] > 0 ? 'in_stock' : 'out_of_stock',
+                'is_active' => true,
+                'last_confirmed_at' => now(),
+            ]
+        );
+
+        Cache::increment('nearbi_search_version');
+        SyncProductToSearch::dispatch((int) $data['product_id']);
+
+        return back()->with('success', 'Listing saved.');
+    }
+
+    public function confirmStock(Request $request, ShopListing $listing): RedirectResponse
+    {
+        if ($listing->shop_id !== $request->user()->shop?->id) {
+            abort(403);
+        }
+
+        $listing->update([
+            'last_confirmed_at' => now(),
+            'stock_status' => $listing->stock_quantity > 0 ? 'in_stock' : 'out_of_stock',
+        ]);
+        Cache::increment('nearbi_search_version');
+
+        return back()->with('success', 'Stock confirmed.');
+    }
+
+    public function uploadCsv(Request $request, UploadService $uploadService): RedirectResponse
+    {
+        $shop = $request->user()->shop;
+        if (! $shop || ! $shop->is_verified) {
+            return back()->withErrors(['shop' => 'Your shop must be verified first.']);
+        }
+
+        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240']]);
+        $uploadService->queueSpreadsheetImport($shop, $request->file('file'));
+
+        return back()->with('success', 'CSV/Excel upload queued for processing.');
+    }
+
+    public function orders(Request $request): View
+    {
+        $shop = $request->user()->shop;
+        $orders = $shop
+            ? $shop->orders()->with(['customer', 'items'])->latest()->paginate(20)
+            : collect();
+
+        return view('shopkeeper.orders', compact('shop', 'orders'));
+    }
+
+    public function updateOrderStatus(Request $request, Order $order, OrderService $orderService): RedirectResponse
+    {
+        if ($order->shop_id !== $request->user()->shop?->id) {
+            abort(403);
+        }
+
+        $data = $request->validate(['status' => ['required', 'in:confirmed,preparing,ready,out_for_delivery,delivered']]);
+        $orderService->updateStatus($order, $data['status']);
+
+        return back()->with('success', "Order #{$order->order_number} updated to {$data['status']}.");
+    }
+
+    public function rejectOrder(Request $request, Order $order, OrderService $orderService): RedirectResponse
+    {
+        if ($order->shop_id !== $request->user()->shop?->id) {
+            abort(403);
+        }
+
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+        $orderService->rejectByShopkeeper($order, $data['reason']);
+
+        return back()->with('success', "Order #{$order->order_number} rejected.");
+    }
+}
