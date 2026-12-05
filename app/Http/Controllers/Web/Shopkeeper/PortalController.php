@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Web\Shopkeeper;
 use App\Http\Controllers\Controller;
 use App\Jobs\SyncProductToSearch;
 use App\Models\Ad;
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Models\ShopListing;
 use App\Models\User;
+use App\Services\BarcodeLookupService;
 use App\Services\OrderService;
 use App\Services\UploadService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -307,15 +311,171 @@ class PortalController extends Controller
     public function listings(Request $request): View
     {
         $shop = $request->user()->shop;
-        $listings = $shop
-            ? $shop->listings()->with('product.brand')->latest('updated_at')->paginate(20)
-            : collect();
+        $statusFilter = $request->query('status', 'all');
+
+        $listingsQuery = $shop
+            ? $shop->listings()->with('product.brand')->latest('updated_at')
+            : null;
+
+        if ($listingsQuery && $statusFilter === 'draft') {
+            $listingsQuery->where('is_draft', true);
+        } elseif ($listingsQuery && $statusFilter === 'active') {
+            $listingsQuery->where('is_draft', false);
+        }
+
+        $listings = $listingsQuery ? $listingsQuery->paginate(20)->withQueryString() : collect();
+        $draftsCount = $shop ? $shop->listings()->where('is_draft', true)->count() : 0;
+
         $products = Product::where('is_active', true)
             ->where(fn ($q) => $q->where('is_verified', true)->orWhere('created_by', $request->user()->id))
             ->orderBy('name')
             ->get(['id', 'name', 'unit']);
 
-        return view('shopkeeper.listings', compact('shop', 'listings', 'products'));
+        return view('shopkeeper.listings', compact('shop', 'listings', 'products', 'draftsCount', 'statusFilter'));
+    }
+
+    public function barcodeLookup(Request $request, BarcodeLookupService $lookupService): JsonResponse
+    {
+        $data = $request->validate([
+            'barcode' => ['required', 'string', 'max:64'],
+        ]);
+
+        return response()->json($lookupService->lookup($data['barcode']));
+    }
+
+    public function saveBarcodeSettings(Request $request): RedirectResponse
+    {
+        $shop = $request->user()->shop;
+        if (! $shop) {
+            return back()->withErrors(['shop' => 'Shop profile required.']);
+        }
+
+        $data = $request->validate([
+            'barcode_pricing_mode' => ['required', 'in:immediate,later'],
+        ]);
+
+        $shop->update(['barcode_pricing_mode' => $data['barcode_pricing_mode']]);
+
+        return back()->with('success', $data['barcode_pricing_mode'] === 'later'
+            ? 'Barcode setting updated: scanned products will be saved as drafts to price later.'
+            : 'Barcode setting updated: enter product price while scanning.');
+    }
+
+    public function barcodeSave(Request $request): RedirectResponse
+    {
+        $shop = $request->user()->shop;
+        if (! $shop || ! $shop->is_verified) {
+            return back()->withErrors(['shop' => 'Your shop must be verified by admin before adding listings.']);
+        }
+
+        $data = $request->validate([
+            'barcode' => ['required', 'string', 'max:64'],
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'name' => ['required', 'string', 'max:200'],
+            'brand' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'unit' => ['nullable', 'string', 'max:60'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'image' => ['nullable', 'string', 'max:500'],
+            'price' => ['nullable', 'numeric', 'min:0'],
+            'stock_quantity' => ['nullable', 'integer', 'min:0'],
+            'save_as_draft' => ['nullable', 'boolean'],
+        ]);
+
+        $saveAsDraft = $request->boolean('save_as_draft')
+            || (($shop->barcode_pricing_mode ?? 'immediate') === 'later' && ! filled($data['price'] ?? null));
+
+        $price = (float) ($data['price'] ?? 0);
+        if (! $saveAsDraft && $price <= 0) {
+            return back()->withErrors(['price' => 'Please enter a valid price greater than 0, or save as draft.']);
+        }
+
+        $productId = $data['product_id'] ?? null;
+        if (! $productId) {
+            $existing = Product::where('barcode', $data['barcode'])->first();
+            if ($existing) {
+                $productId = $existing->id;
+            } else {
+                $brandId = null;
+                if (filled($data['brand'] ?? null)) {
+                    $brandSlug = Str::slug($data['brand']);
+                    $brand = Brand::firstOrCreate(
+                        ['slug' => $brandSlug ?: 'brand-' . Str::random(5)],
+                        ['name' => trim((string) $data['brand']), 'is_active' => true]
+                    );
+                    $brandId = $brand->id;
+                }
+
+                $category = Category::where('is_active', true)->orderBy('sort_order')->first()
+                    ?? Category::firstOrCreate(['slug' => 'general'], ['name' => 'General', 'is_active' => true]);
+
+                $product = Product::withoutSyncingToSearch(fn () => Product::create([
+                    'category_id' => $category->id,
+                    'brand_id' => $brandId,
+                    'name' => $data['name'],
+                    'description' => $data['description'] ?? null,
+                    'unit' => $data['unit'] ?? null,
+                    'barcode' => $data['barcode'],
+                    'images' => filled($data['image'] ?? null) ? [$data['image']] : [],
+                    'is_active' => true,
+                    'is_verified' => true,
+                    'created_by' => $request->user()->id,
+                ]));
+                $productId = $product->id;
+            }
+        }
+
+        $stockQty = (int) ($data['stock_quantity'] ?? 10);
+
+        ShopListing::updateOrCreate(
+            ['shop_id' => $shop->id, 'product_id' => $productId],
+            [
+                'price' => $price,
+                'discount_type' => 'none',
+                'discount_value' => 0,
+                'stock_quantity' => $stockQty,
+                'stock_status' => $stockQty > 0 ? 'in_stock' : 'out_of_stock',
+                'is_active' => ! $saveAsDraft,
+                'is_draft' => $saveAsDraft,
+                'last_confirmed_at' => now(),
+            ]
+        );
+
+        Cache::increment('nearbi_search_version');
+        if (! $saveAsDraft) {
+            SyncProductToSearch::dispatch((int) $productId);
+        }
+
+        return back()->with('success', $saveAsDraft
+            ? "Saved \"{$data['name']}\" as a draft. Set its price whenever you are ready to publish."
+            : "Added \"{$data['name']}\" at ₹" . number_format($price, 2) . ' to your live inventory!');
+    }
+
+    public function publishDraftListing(Request $request, ShopListing $listing): RedirectResponse
+    {
+        if ($listing->shop_id !== $request->user()->shop?->id) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'price' => ['required', 'numeric', 'min:0.01'],
+            'stock_quantity' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $stock = (int) ($data['stock_quantity'] ?? $listing->stock_quantity);
+        $listing->update([
+            'price' => $data['price'],
+            'stock_quantity' => $stock,
+            'stock_status' => $stock > 0 ? 'in_stock' : 'out_of_stock',
+            'is_draft' => false,
+            'is_active' => true,
+            'last_confirmed_at' => now(),
+        ]);
+
+        Cache::increment('nearbi_search_version');
+        SyncProductToSearch::dispatch((int) $listing->product_id);
+
+        return back()->with('success', 'Draft product priced and published live!');
     }
 
     public function storeListing(Request $request): RedirectResponse

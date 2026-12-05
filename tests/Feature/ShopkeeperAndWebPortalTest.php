@@ -503,4 +503,77 @@ class ShopkeeperAndWebPortalTest extends TestCase
         $this->get("/ads/{$ad->id}/visit")->assertRedirect('https://wa.me/919876543210?text=Hi%20Nearbi');
         $this->assertEquals(1, $ad->fresh()->clicks);
     }
+
+    public function test_shopkeeper_barcode_scanner_lookup_settings_and_draft_publish_flow(): void
+    {
+        \Illuminate\Support\Facades\Http::fake([
+            'world.openfoodfacts.org/*' => \Illuminate\Support\Facades\Http::response([
+                'status' => 1,
+                'product' => [
+                    'product_name' => 'Nutella Hazelnut Spread',
+                    'brands' => 'Ferrero',
+                    'quantity' => '350 g',
+                    'categories' => 'Spreads',
+                    'generic_name' => 'Cocoa hazelnut spread',
+                    'image_front_url' => 'https://images.openfoodfacts.org/nutella.jpg',
+                ],
+            ], 200),
+        ]);
+
+        $sk = User::create([
+            'name' => 'Barcode Shopkeeper',
+            'email' => 'barcode-owner@nearbi.com',
+            'password' => Hash::make('Pass1234'),
+            'role' => 'shopkeeper',
+        ]);
+        $shop = Shop::create([
+            'user_id' => $sk->id,
+            'name' => 'QuickScan Mart',
+            'slug' => 'quickscan-mart',
+            'address' => '12th Main',
+            'city' => 'Bengaluru',
+            'latitude' => 12.9716,
+            'longitude' => 77.5946,
+            'is_verified' => true,
+            'is_active' => true,
+            'verification_status' => 'approved',
+        ]);
+        Category::create(['name' => 'Grocery', 'slug' => 'grocery-barcode', 'is_active' => true]);
+
+        $this->actingAs($sk)
+            ->postJson('/shopkeeper/listings/barcode-lookup', ['barcode' => '3017620422003'])
+            ->assertOk()
+            ->assertJsonPath('found', true)
+            ->assertJsonPath('name', 'Nutella Hazelnut Spread')
+            ->assertJsonPath('brand', 'Ferrero')
+            ->assertJsonPath('image', 'https://images.openfoodfacts.org/nutella.jpg');
+
+        $this->actingAs($sk)
+            ->patch('/shopkeeper/listings/barcode-settings', ['barcode_pricing_mode' => 'later'])
+            ->assertRedirect();
+        $this->assertEquals('later', $shop->fresh()->barcode_pricing_mode);
+
+        $this->actingAs($sk)->post('/shopkeeper/listings/barcode-save', [
+            'barcode' => '3017620422003',
+            'name' => 'Nutella Hazelnut Spread',
+            'brand' => 'Ferrero',
+            'unit' => '350 g',
+            'description' => 'Cocoa hazelnut spread',
+            'image' => 'https://images.openfoodfacts.org/nutella.jpg',
+            'stock_quantity' => 8,
+        ])->assertRedirect();
+
+        $listing = ShopListing::where('shop_id', $shop->id)->firstOrFail();
+        $this->assertTrue($listing->is_draft);
+        $this->assertFalse($listing->is_active);
+
+        $this->actingAs($sk)
+            ->patch("/shopkeeper/listings/{$listing->id}/publish", ['price' => 349])
+            ->assertRedirect();
+
+        $listing->refresh();
+        $this->assertFalse($listing->is_draft);
+        $this->assertTrue($listing->is_active);
+        $this->assertEquals(349.0, $listing->price);
+    }
 }

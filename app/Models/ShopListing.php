@@ -20,6 +20,7 @@ class ShopListing extends Model
         'stock_quantity',
         'stock_status',
         'is_active',
+        'is_draft',
         'notes',
         'last_confirmed_at',
     ];
@@ -32,6 +33,7 @@ class ShopListing extends Model
             'discounted_price' => 'float',
             'stock_quantity' => 'integer',
             'is_active' => 'boolean',
+            'is_draft' => 'boolean',
             'last_confirmed_at' => 'datetime',
         ];
     }

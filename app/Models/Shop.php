@@ -36,6 +36,7 @@ class Shop extends Model
         'verification_status',
         'rejection_reason',
         'supports_ordering',
+        'barcode_pricing_mode',
         'min_order_amount',
         'opening_time',
         'closing_time',

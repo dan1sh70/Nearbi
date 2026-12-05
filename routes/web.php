@@ -87,6 +87,10 @@ Route::prefix('shopkeeper')->name('shopkeeper.')->group(function () {
 
         Route::get('/listings', [PortalController::class, 'listings'])->name('listings');
         Route::post('/listings', [PortalController::class, 'storeListing'])->name('listings.store');
+        Route::post('/listings/barcode-lookup', [PortalController::class, 'barcodeLookup'])->name('listings.barcode-lookup');
+        Route::post('/listings/barcode-save', [PortalController::class, 'barcodeSave'])->name('listings.barcode-save');
+        Route::patch('/listings/barcode-settings', [PortalController::class, 'saveBarcodeSettings'])->name('listings.barcode-settings');
+        Route::patch('/listings/{listing}/publish', [PortalController::class, 'publishDraftListing'])->name('listings.publish');
         Route::patch('/listings/{listing}/confirm', [PortalController::class, 'confirmStock'])->name('listings.confirm');
         Route::post('/upload/csv', [PortalController::class, 'uploadCsv'])->name('upload.csv');
 
