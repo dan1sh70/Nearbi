@@ -151,7 +151,7 @@ class PortalController extends Controller
         $topListings = $shop
             ? $shop->listings()
                 ->with('product')
-                ->where('is_active', true)
+                ->where('shop_listings.is_active', true)
                 ->join('products', 'products.id', '=', 'shop_listings.product_id')
                 ->orderByDesc('products.views_count')
                 ->select('shop_listings.*')
