@@ -133,7 +133,7 @@ class SearchService
         $page = max(1, (int) ($params['page'] ?? 1));
         $perPage = 15;
 
-        $version = Cache::get('nearbi_search_version', 1);
+        $version = Cache::get('nearbi_search_version', 0);
         $cacheKey = sprintf(
             'nearbi:search:v%s:%s:%s:%s:%s:%d:%s:%s:%s:%s:%d',
             $version,

@@ -1,0 +1,704 @@
+openapi: 3.0.3
+info:
+  title: Nearbi Hyperlocal Marketplace API
+  version: 1.0.0
+  description: >
+    REST API for Nearbi — a hyperlocal marketplace connecting customers with nearby
+    retail shops, live stock availability, price comparison, map pins, and optional online ordering.
+servers:
+  - url: http://localhost:8000/api
+    description: Local development server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: The given data was invalid.
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    User:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: Asha Customer }
+        email: { type: string, format: email, example: asha@example.com }
+        phone: { type: string, nullable: true, example: "+919999999901" }
+        role: { type: string, enum: [customer, shopkeeper, admin] }
+        avatar: { type: string, nullable: true }
+        is_active: { type: boolean }
+
+    Shop:
+      type: object
+      properties:
+        id: { type: integer, example: 4 }
+        name: { type: string, example: Sharma General Store }
+        address: { type: string, example: 12 Main Market Road }
+        phone: { type: string, example: "+919800000001" }
+        location:
+          type: object
+          properties:
+            lat: { type: number, format: double, example: 12.9741 }
+            lng: { type: number, format: double, example: 77.5966 }
+        distance_km: { type: number, format: double, nullable: true, example: 0.35 }
+        is_open_now: { type: boolean, example: true }
+        supports_ordering: { type: boolean, example: true }
+        directions_url: { type: string, example: "https://www.google.com/maps/dir/?api=1&destination=12.9741,77.5966" }
+        map_url: { type: string, example: "https://www.google.com/maps/search/?api=1&query=12.9741,77.5966" }
+
+    SearchResultItem:
+      type: object
+      properties:
+        product:
+          type: object
+          properties:
+            id: { type: integer, example: 1 }
+            name: { type: string, example: Amul Butter }
+            unit: { type: string, example: 500g }
+            brand: { type: string, example: Amul }
+            image: { type: string, nullable: true }
+        summary:
+          type: object
+          properties:
+            shop_count: { type: integer, example: 3 }
+            min_price: { type: number, example: 270.75 }
+            max_price: { type: number, example: 290 }
+            nearest_km: { type: number, example: 0.35 }
+        shops:
+          type: array
+          items:
+            type: object
+            properties:
+              shop_id: { type: integer, example: 1 }
+              name: { type: string, example: Sharma General Store }
+              address: { type: string, example: 12 Main Market Road }
+              phone: { type: string, example: "+919800000001" }
+              location:
+                type: object
+                properties:
+                  lat: { type: number, example: 12.9741 }
+                  lng: { type: number, example: 77.5966 }
+              distance_km: { type: number, example: 0.35 }
+              is_open_now: { type: boolean, example: true }
+              price: { type: number, example: 285 }
+              discounted_price: { type: number, example: 270.75 }
+              discount_label: { type: string, nullable: true, example: "5% off" }
+              stock_status: { type: string, enum: [in_stock, limited, out_of_stock] }
+              last_confirmed_at: { type: string, format: date-time, nullable: true }
+              directions_url: { type: string }
+              map_url: { type: string }
+              badges:
+                type: array
+                items: { type: string, enum: [nearest, cheapest, open_now] }
+              can_order: { type: boolean, example: true }
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a customer or shopkeeper
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, password_confirmation]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                phone: { type: string }
+                password: { type: string, minLength: 8 }
+                password_confirmation: { type: string }
+                role: { type: string, enum: [customer, shopkeeper] }
+      responses:
+        "201":
+          description: Registered successfully
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login and receive Sanctum bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Login successful
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Revoke current bearer token
+      responses:
+        "200": { description: Logged out }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Get authenticated user profile
+      responses:
+        "200": { description: Current user }
+    put:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Update profile
+      responses:
+        "200": { description: Profile updated }
+
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Send password reset email
+      responses:
+        "200": { description: Reset link sent }
+
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Reset password with token
+      responses:
+        "200": { description: Password reset }
+
+  /auth/fcm-token:
+    post:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Register FCM push token
+      responses:
+        "201": { description: Token saved }
+
+  /search:
+    get:
+      tags: [Search & Discovery]
+      summary: Hyperlocal product search grouped by product with nearby shops
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string }, example: Amul butter }
+        - { name: lat, in: query, required: true, schema: { type: number }, example: 12.9716 }
+        - { name: lng, in: query, required: true, schema: { type: number }, example: 77.5946 }
+        - { name: radius, in: query, schema: { type: number, default: 5, maximum: 25 } }
+        - { name: in_stock, in: query, schema: { type: boolean, default: true } }
+        - { name: open_now, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, schema: { type: string, enum: [distance, price, relevance] } }
+        - { name: category_id, in: query, schema: { type: integer } }
+        - { name: brand_id, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        "200":
+          description: Search results or suggestions when nothing found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/SearchResultItem" }
+                  meta: { type: object }
+                  suggestions: { type: object, nullable: true }
+        "429":
+          description: Rate limit exceeded (60 requests/min per IP)
+
+  /search/suggest:
+    get:
+      tags: [Search & Discovery]
+      summary: Autocomplete product names (top 8)
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Array of product name strings }
+
+  /map/markers:
+    get:
+      tags: [Search & Discovery]
+      summary: Lightweight map markers for Flutter Google Maps
+      parameters:
+        - { name: product_id, in: query, schema: { type: integer } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lng, in: query, required: true, schema: { type: number } }
+        - { name: radius, in: query, schema: { type: number, default: 5 } }
+      responses:
+        "200": { description: Lightweight shop markers array }
+
+  /products/{id}:
+    get:
+      tags: [Search & Discovery]
+      summary: Get product details
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Product details }
+
+  /products/{id}/shops:
+    get:
+      tags: [Search & Discovery]
+      summary: Get nearby shops stocking a specific product
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lng, in: query, required: true, schema: { type: number } }
+        - { name: radius, in: query, schema: { type: number, default: 5 } }
+        - { name: sort, in: query, schema: { type: string, enum: [distance, price, relevance] } }
+      responses:
+        "200": { description: Product with nearby shops }
+
+  /shops/nearby:
+    get:
+      tags: [Search & Discovery]
+      summary: List nearby active & verified shops
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lng, in: query, required: true, schema: { type: number } }
+        - { name: radius, in: query, schema: { type: number, default: 5 } }
+      responses:
+        "200": { description: Nearby shops }
+
+  /shops/{id}:
+    get:
+      tags: [Search & Discovery]
+      summary: Get shop details with hours, directions_url, and phone
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Shop details }
+
+  /shops/{id}/listings:
+    get:
+      tags: [Search & Discovery]
+      summary: Paginated listings for a shop
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Paginated shop listings }
+
+  /categories:
+    get:
+      tags: [Search & Discovery]
+      summary: Root categories with subcategories
+      responses:
+        "200": { description: Category tree }
+
+  /brands:
+    get:
+      tags: [Search & Discovery]
+      summary: Active brands list
+      responses:
+        "200": { description: Brands list }
+
+  /shopkeeper/shop:
+    post:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      summary: Create shop (starts pending & inactive)
+      responses: { "201": { description: Shop created } }
+    get:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      summary: Get own shop
+      responses: { "200": { description: Own shop } }
+    put:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      summary: Update own shop profile
+      responses: { "200": { description: Updated } }
+
+  /shopkeeper/shop/hours:
+    patch:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      summary: Update opening_time, closing_time, working_days
+      responses: { "200": { description: Updated } }
+
+  /shopkeeper/listings:
+    get:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      summary: List own shop listings (requires verified shop)
+      responses: { "200": { description: Listings } }
+    post:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      summary: Create listing (requires verified shop)
+      responses: { "201": { description: Created } }
+
+  /shopkeeper/listings/{id}:
+    get:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Listing detail } }
+    put:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Listing updated } }
+    delete:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Listing deleted } }
+
+  /shopkeeper/listings/{id}/toggle:
+    patch:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Toggled } }
+
+  /shopkeeper/listings/{id}/confirm-stock:
+    patch:
+      tags: [Shopkeeper]
+      security: [{ bearerAuth: [] }]
+      summary: Refresh last_confirmed_at freshness timestamp
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Confirmed } }
+
+  /shopkeeper/upload/barcode:
+    post:
+      tags: [Shopkeeper Upload]
+      security: [{ bearerAuth: [] }]
+      summary: Look up catalogue product by barcode
+      responses: { "200": { description: Match result } }
+
+  /shopkeeper/upload/csv:
+    post:
+      tags: [Shopkeeper Upload]
+      security: [{ bearerAuth: [] }]
+      summary: Queue CSV/XLSX bulk listing import
+      responses: { "202": { description: Queued } }
+
+  /shopkeeper/upload/image-scan:
+    post:
+      tags: [Shopkeeper Upload]
+      security: [{ bearerAuth: [] }]
+      summary: Scan product image via AI microservice
+      responses:
+        "200": { description: Suggestions with confidence }
+        "503": { description: AI service unreachable }
+
+  /shopkeeper/upload/jobs:
+    get:
+      tags: [Shopkeeper Upload]
+      security: [{ bearerAuth: [] }]
+      summary: List bulk upload jobs
+      responses: { "200": { description: Upload jobs } }
+
+  /shopkeeper/upload/jobs/{id}:
+    get:
+      tags: [Shopkeeper Upload]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Job detail + error log } }
+
+  /shopkeeper/catalogue/search:
+    get:
+      tags: [Shopkeeper Upload]
+      security: [{ bearerAuth: [] }]
+      summary: Search central product catalogue
+      responses: { "200": { description: Catalogue products } }
+
+  /shopkeeper/catalogue/propose:
+    post:
+      tags: [Shopkeeper Upload]
+      security: [{ bearerAuth: [] }]
+      summary: Propose a new unverified product
+      responses: { "201": { description: Proposed } }
+
+  /shopkeeper/orders:
+    get:
+      tags: [Shopkeeper Orders]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Shop orders } }
+
+  /shopkeeper/orders/{id}:
+    get:
+      tags: [Shopkeeper Orders]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Order detail } }
+
+  /shopkeeper/orders/{id}/status:
+    patch:
+      tags: [Shopkeeper Orders]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Status updated } }
+
+  /shopkeeper/orders/{id}/reject:
+    patch:
+      tags: [Shopkeeper Orders]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Order rejected & stock restored } }
+
+  /customer/cart:
+    get:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Cart items } }
+    post:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      responses: { "201": { description: Added to cart } }
+    delete:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Cart cleared } }
+
+  /customer/cart/{id}:
+    put:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Updated } }
+    delete:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Removed } }
+
+  /customer/orders:
+    get:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Order history } }
+    post:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      responses: { "201": { description: Order placed } }
+
+  /customer/orders/{id}:
+    get:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Order detail } }
+    delete:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Pending order cancelled & stock restored } }
+
+  /customer/addresses:
+    get:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Saved addresses } }
+    post:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      responses: { "201": { description: Address saved } }
+
+  /customer/addresses/{id}:
+    put:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Updated } }
+    delete:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Deleted } }
+
+  /customer/addresses/{id}/default:
+    patch:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Default set } }
+
+  /customer/notifications:
+    get:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Notifications } }
+
+  /customer/notifications/{id}/read:
+    patch:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Marked read } }
+
+  /customer/notifications/read-all:
+    patch:
+      tags: [Customer]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: All marked read } }
+
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Platform stats } }
+
+  /admin/search-insights:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Top queries & not-found queries by area } }
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Users list } }
+
+  /admin/users/{id}:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: User detail } }
+    delete:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: User deleted } }
+
+  /admin/users/{id}/toggle-active:
+    patch:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: User toggled } }
+
+  /admin/shops:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Shops list } }
+
+  /admin/shops/{id}:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Shop detail } }
+
+  /admin/shops/{id}/approve:
+    patch:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Shop approved } }
+
+  /admin/shops/{id}/reject:
+    patch:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Shop rejected } }
+
+  /admin/shops/{id}/toggle-active:
+    patch:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Shop toggled } }
+
+  /admin/products:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Products list } }
+    post:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "201": { description: Product created } }
+
+  /admin/products/{id}:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Product detail } }
+    put:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Product updated } }
+    delete:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Product deleted } }
+
+  /admin/products/{id}/verify:
+    patch:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Product verified } }
+
+  /admin/products/{source}/merge:
+    post:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: source, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Duplicate product merged } }
+
+  /admin/categories:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Categories } }
+    post:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "201": { description: Category created } }
+
+  /admin/categories/{id}:
+    put:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Category updated } }
+    delete:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Category deleted } }
+
+  /admin/brands:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: Brands } }
+    post:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      responses: { "201": { description: Brand created } }
+
+  /admin/brands/{id}:
+    put:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Brand updated } }
+    delete:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Brand deleted } }

@@ -1094,7 +1094,33 @@ services:
 
 ---
 
-## 17. Build Progress Checklist
+## 17. Flutter Integration Notes
+
+### 1. Location-Permission Flow
+1. Request location permission via `geolocator` (`Geolocator.requestPermission()`).
+2. If granted, fetch `Position pos = await Geolocator.getCurrentPosition()` and cache `(pos.latitude, pos.longitude)` in app state.
+3. If denied, fall back to a saved customer address (`GET /api/customer/addresses`) or prompt manual city/pin selection on a map picker.
+
+### 2. Search Screen
+- **Autocomplete (debounced 250ms):** `GET /api/search/suggest?q={query}` → returns `data: ["Amul Butter 500g", ...]`.
+- **Main Search:** `GET /api/search?q={query}&lat={lat}&lng={lng}&radius=5&in_stock=1&sort=distance`
+  - Render each item in `data[]` using `product`, `summary` (`shop_count`, `min_price`, `nearest_km`), and `shops[]`.
+  - Display `badges` (`nearest`, `cheapest`, `open_now`), `discounted_price`, `discount_label`, `last_confirmed_at`, and a **Directions** button launching `directions_url` via `url_launcher`.
+  - If `data` is empty, render `suggestions.message`, `suggestions.expanded_results` (with a button to expand radius to `suggestions.expanded_radius_km`), and `suggestions.similar_products`.
+
+### 3. Map Screen
+- **Markers:** `GET /api/map/markers?q={query}&lat={lat}&lng={lng}&radius=5` (or `?product_id={id}&lat={lat}&lng={lng}`)
+- Plot each marker at `(lat, lng)` with a price callout (`discounted_price`), color-coded by `is_open_now` and `stock_status`.
+- Tapping a marker opens a bottom sheet with shop name, distance (`distance_km`), price, and **Directions** (`https://www.google.com/maps/dir/?api=1&destination={lat},{lng}`) or **View Shop**.
+
+### 4. Shop Detail Screen
+- **Shop Metadata:** `GET /api/shops/{shopId}` → displays `name`, `address`, `phone`, `opening_time`, `closing_time`, `working_days`, `is_open_now`, `directions_url`, and `supports_ordering`.
+- **Shop Inventory:** `GET /api/shops/{shopId}/listings?page=1&category_id=&q=` → paginated list of products with `discounted_price`, `stock_status`, and `last_confirmed_at`.
+- If `supports_ordering == true`, show **Add to Cart** (`POST /api/customer/cart`); otherwise display **In-Store Purchase Only** with **Call Shop** and **Get Directions**.
+
+---
+
+## 18. Build Progress Checklist
 
 - [x] **Phase 0:** Bootstrap (Laravel 11, Sanctum, Scout, Meilisearch, Excel, `config/nearbi.php`, `docker-compose.yml`)
 - [x] **Phase 1:** Database, models, seeders
@@ -1104,4 +1130,4 @@ services:
 - [x] **Phase 5:** Bulk catalogue tools for shopkeepers
 - [x] **Phase 6:** Admin management & search insights
 - [x] **Phase 7:** Orders, cart & notifications
-- [ ] **Phase 8:** Hardening, OpenAPI docs, Flutter notes & acceptance check
+- [x] **Phase 8:** Hardening, OpenAPI docs, Flutter notes & acceptance check

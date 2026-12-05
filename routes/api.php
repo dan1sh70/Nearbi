@@ -19,10 +19,12 @@ use App\Http\Controllers\Api\Shopkeeper\ShopController;
 use App\Http\Controllers\Api\Shopkeeper\UploadController;
 use Illuminate\Support\Facades\Route;
 
-// Public discovery & search
-Route::get('/search', [SearchController::class, 'search']);
-Route::get('/search/suggest', [SearchController::class, 'suggest']);
-Route::get('/map/markers', [SearchController::class, 'markers']);
+// Public discovery & search (rate-limited: 60/min per IP)
+Route::middleware('throttle:public-search')->group(function () {
+    Route::get('/search', [SearchController::class, 'search']);
+    Route::get('/search/suggest', [SearchController::class, 'suggest']);
+    Route::get('/map/markers', [SearchController::class, 'markers']);
+});
 
 Route::get('/products/{product}', [DiscoveryController::class, 'showProduct']);
 Route::get('/products/{product}/shops', [DiscoveryController::class, 'productShops']);
