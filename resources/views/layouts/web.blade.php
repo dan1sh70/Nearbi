@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Nearbi — Shop Locally at Best Prices')</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/nearbi-logo.svg') }}">
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
@@ -363,9 +364,27 @@
                     </button>
                 </div>
 
-                <div id="header-picker-map" class="w-full h-52 sm:h-64 rounded-[2px] border border-fk-border z-10"></div>
+                <div id="header-picker-map" class="w-full h-52 sm:h-60 rounded-[2px] border border-fk-border z-10"></div>
 
-                <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 pt-2">
+                <!-- Search Radius Selector -->
+                <div class="p-3 rounded-[4px] bg-[#F8FAFC] border border-fk-border space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <label for="loc-radius-input" class="font-bold text-fk-ink uppercase tracking-wide text-[11px]">Search Radius</label>
+                        <span id="loc-radius-preview" class="px-2 py-0.5 rounded bg-[#F0F5FF] text-fk-blue font-bold tabular-nums">5 km</span>
+                    </div>
+                    <input type="range" id="loc-radius-input" min="1" max="25" step="1" value="5"
+                           class="w-full accent-[#2874F0] cursor-pointer">
+                    <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                        @foreach ([2, 5, 10, 15, 25] as $presetKm)
+                            <button type="button" data-radius="{{ $presetKm }}"
+                                    class="loc-radius-preset flex-1 min-w-[48px] py-1 rounded-[2px] border border-fk-border bg-white text-[11px] font-semibold text-fk-ink hover:border-fk-blue hover:text-fk-blue transition">
+                                {{ $presetKm }} km
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 pt-1">
                     <div class="text-xs text-fk-muted font-mono" id="loc-coords-preview"></div>
                     <div class="flex gap-2 justify-end">
                         <button type="button" onclick="window.nearbiLocationPicker.close()"
@@ -386,19 +405,70 @@
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) lucide.createIcons();
 
+            const sessionLoc = @json(session('nearbi_location'));
             const defaultLat = {{ (float) config('nearbi.seed.center_lat', 12.9716) }};
             const defaultLng = {{ (float) config('nearbi.seed.center_lng', 77.5946) }};
+            const defaultRadius = {{ (float) config('nearbi.discovery.default_radius_km', 5) }};
             let saved = null;
             try { saved = JSON.parse(localStorage.getItem('nearbi_user_location') || 'null'); } catch (_) {}
 
-            let currentLat = saved?.lat ?? defaultLat;
-            let currentLng = saved?.lng ?? defaultLng;
-            let currentLabel = saved?.label ?? 'Bengaluru';
+            let currentLat = saved?.lat ?? sessionLoc?.lat ?? defaultLat;
+            let currentLng = saved?.lng ?? sessionLoc?.lng ?? defaultLng;
+            let currentLabel = saved?.label ?? sessionLoc?.label ?? 'Bengaluru';
+            let currentRadius = Number(saved?.radius ?? sessionLoc?.radius ?? defaultRadius) || 5;
 
             const labelEl = document.getElementById('header-location-label');
             const offcanvasLabelEl = document.getElementById('offcanvas-location-label');
-            if (labelEl) labelEl.textContent = currentLabel;
-            if (offcanvasLabelEl) offcanvasLabelEl.textContent = currentLabel;
+            const radiusInput = document.getElementById('loc-radius-input');
+            const radiusPreview = document.getElementById('loc-radius-preview');
+
+            function updateLocationLabels() {
+                const display = `${currentLabel} · ${currentRadius} km`;
+                if (labelEl) labelEl.textContent = display;
+                if (offcanvasLabelEl) offcanvasLabelEl.textContent = display;
+                if (radiusInput) radiusInput.value = String(currentRadius);
+                if (radiusPreview) radiusPreview.textContent = `${currentRadius} km`;
+                document.querySelectorAll('.loc-radius-preset').forEach((btn) => {
+                    const active = Number(btn.dataset.radius) === Number(currentRadius);
+                    btn.classList.toggle('bg-fk-blue', active);
+                    btn.classList.toggle('text-white', active);
+                    btn.classList.toggle('border-fk-blue', active);
+                    btn.classList.toggle('bg-white', !active);
+                    btn.classList.toggle('text-fk-ink', !active);
+                });
+            }
+            updateLocationLabels();
+
+            async function persistLocationToServer(payload) {
+                try {
+                    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                    await fetch('/location', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            ...(token ? { 'X-CSRF-TOKEN': token } : {}),
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                } catch (_) {}
+            }
+
+            // If localStorage has a saved location that differs from session, sync session on load
+            if (saved && (!sessionLoc || sessionLoc.lat !== saved.lat || sessionLoc.lng !== saved.lng || Number(sessionLoc.radius) !== Number(currentRadius))) {
+                persistLocationToServer({ lat: currentLat, lng: currentLng, label: currentLabel, radius: currentRadius });
+            }
+
+            window.nearbiSyncLocation = async function (partial) {
+                if (typeof partial.lat === 'number') currentLat = partial.lat;
+                if (typeof partial.lng === 'number') currentLng = partial.lng;
+                if (typeof partial.label === 'string' && partial.label.trim()) currentLabel = partial.label.trim();
+                if (typeof partial.radius === 'number') currentRadius = partial.radius;
+                const payload = { lat: currentLat, lng: currentLng, label: currentLabel, radius: currentRadius };
+                localStorage.setItem('nearbi_user_location', JSON.stringify(payload));
+                updateLocationLabels();
+                await persistLocationToServer(payload);
+            };
 
             const offcanvasEl = document.getElementById('mobile-offcanvas-menu');
             window.nearbiOffcanvas = {
@@ -412,15 +482,21 @@
             const searchInput = document.getElementById('loc-search-input');
             let pickerMap = null;
             let pickerMarker = null;
+            let pickerCircle = null;
 
             function updatePreview() {
-                if (preview) preview.textContent = `${Number(currentLat).toFixed(5)}, ${Number(currentLng).toFixed(5)}`;
+                if (preview) preview.textContent = `${Number(currentLat).toFixed(5)}, ${Number(currentLng).toFixed(5)} · ${currentRadius} km`;
+                updateLocationLabels();
             }
 
             function syncMapPin() {
                 if (pickerMarker && pickerMap) {
                     pickerMarker.setLatLng([currentLat, currentLng]);
-                    pickerMap.setView([currentLat, currentLng], 14);
+                    if (pickerCircle) {
+                        pickerCircle.setLatLng([currentLat, currentLng]);
+                        pickerCircle.setRadius(currentRadius * 1000);
+                    }
+                    pickerMap.setView([currentLat, currentLng], currentRadius >= 15 ? 11 : (currentRadius >= 8 ? 12 : 13));
                 }
                 updatePreview();
             }
@@ -428,11 +504,19 @@
             window.nearbiLocationPicker = {
                 open() {
                     modal.classList.remove('hidden');
+                    updateLocationLabels();
                     if (!pickerMap) {
-                        pickerMap = L.map('header-picker-map').setView([currentLat, currentLng], 14);
+                        pickerMap = L.map('header-picker-map').setView([currentLat, currentLng], 13);
                         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                             attribution: '&copy; OpenStreetMap contributors',
                             maxZoom: 19,
+                        }).addTo(pickerMap);
+                        pickerCircle = L.circle([currentLat, currentLng], {
+                            radius: currentRadius * 1000,
+                            color: '#2874F0',
+                            fillColor: '#2874F0',
+                            fillOpacity: 0.1,
+                            weight: 1.5,
                         }).addTo(pickerMap);
                         pickerMarker = L.marker([currentLat, currentLng], { draggable: true }).addTo(pickerMap);
                         pickerMarker.on('dragend', () => {
@@ -440,7 +524,7 @@
                             currentLat = Number(p.lat.toFixed(6));
                             currentLng = Number(p.lng.toFixed(6));
                             currentLabel = `${currentLat.toFixed(3)}, ${currentLng.toFixed(3)}`;
-                            updatePreview();
+                            syncMapPin();
                         });
                         pickerMap.on('click', (e) => {
                             currentLat = Number(e.latlng.lat.toFixed(6));
@@ -459,6 +543,17 @@
                     resultsBox.classList.add('hidden');
                 }
             };
+
+            radiusInput?.addEventListener('input', (e) => {
+                currentRadius = Number(e.target.value) || 5;
+                syncMapPin();
+            });
+            document.querySelectorAll('.loc-radius-preset').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    currentRadius = Number(btn.dataset.radius) || 5;
+                    syncMapPin();
+                });
+            });
 
             document.getElementById('loc-gps-btn')?.addEventListener('click', () => {
                 if (!navigator.geolocation) return;
@@ -504,11 +599,11 @@
                 if (e.key === 'Enter') { e.preventDefault(); searchPlaces(); }
             });
 
-            document.getElementById('loc-apply-btn')?.addEventListener('click', () => {
-                const payload = { lat: currentLat, lng: currentLng, label: currentLabel };
+            document.getElementById('loc-apply-btn')?.addEventListener('click', async () => {
+                const payload = { lat: currentLat, lng: currentLng, label: currentLabel, radius: currentRadius };
                 localStorage.setItem('nearbi_user_location', JSON.stringify(payload));
-                if (labelEl) labelEl.textContent = currentLabel;
-                if (offcanvasLabelEl) offcanvasLabelEl.textContent = currentLabel;
+                updateLocationLabels();
+                await persistLocationToServer(payload);
                 window.dispatchEvent(new CustomEvent('nearbi-location-changed', { detail: payload }));
                 window.nearbiLocationPicker.close();
             });

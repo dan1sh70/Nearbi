@@ -243,4 +243,23 @@ class ShopkeeperAndWebPortalTest extends TestCase
             ->assertSee('Riya Verma')
             ->assertSee('Great fresh stock and fast billing!');
     }
+
+    public function test_constant_location_and_radius_persists_across_platform(): void
+    {
+        $response = $this->postJson('/location', [
+            'lat' => 12.9784,
+            'lng' => 77.6408,
+            'label' => 'Indiranagar',
+            'radius' => 12,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.label', 'Indiranagar')
+            ->assertJsonPath('data.radius', 12);
+
+        $this->get('/search')
+            ->assertOk()
+            ->assertSee('12.9784')
+            ->assertSee('77.6408');
+    }
 }

@@ -285,8 +285,21 @@
     let shopMap, shopRouteLayer;
     const shopLat = {{ (float) $shop->latitude }};
     const shopLng = {{ (float) $shop->longitude }};
-    const sCenterLat = {{ (float) config('nearbi.seed.center_lat', 12.9716) }};
-    const sCenterLng = {{ (float) config('nearbi.seed.center_lng', 77.5946) }};
+    let sCenterLat = {{ (float) (session('nearbi_location.lat') ?? config('nearbi.seed.center_lat', 12.9716)) }};
+    let sCenterLng = {{ (float) (session('nearbi_location.lng') ?? config('nearbi.seed.center_lng', 77.5946)) }};
+    try {
+        const savedLoc = JSON.parse(localStorage.getItem('nearbi_user_location') || 'null');
+        if (savedLoc && typeof savedLoc.lat === 'number' && typeof savedLoc.lng === 'number') {
+            sCenterLat = savedLoc.lat;
+            sCenterLng = savedLoc.lng;
+        }
+    } catch (_) {}
+    window.addEventListener('nearbi-location-changed', (e) => {
+        if (e.detail && typeof e.detail.lat === 'number' && typeof e.detail.lng === 'number') {
+            sCenterLat = e.detail.lat;
+            sCenterLng = e.detail.lng;
+        }
+    });
 
     async function drawShopRoute(fromLat = sCenterLat, fromLng = sCenterLng) {
         if (!shopMap || !shopRouteLayer) return;

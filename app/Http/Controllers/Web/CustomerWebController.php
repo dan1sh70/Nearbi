@@ -11,14 +11,57 @@ use App\Models\Shop;
 use App\Models\ShopListing;
 use App\Models\ShopRating;
 use App\Services\SearchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CustomerWebController extends Controller
 {
-    public function home(): View
+    private function activeLocation(Request $request): array
     {
+        $saved = $request->session()->get('nearbi_location', []);
+
+        return [
+            'lat' => $request->filled('lat')
+                ? (float) $request->input('lat')
+                : (float) ($saved['lat'] ?? config('nearbi.seed.center_lat', 12.9716)),
+            'lng' => $request->filled('lng')
+                ? (float) $request->input('lng')
+                : (float) ($saved['lng'] ?? config('nearbi.seed.center_lng', 77.5946)),
+            'label' => $request->filled('label')
+                ? trim((string) $request->input('label'))
+                : (string) ($saved['label'] ?? 'Bengaluru'),
+            'radius' => $request->filled('radius')
+                ? (float) $request->input('radius')
+                : (float) ($saved['radius'] ?? config('nearbi.discovery.default_radius_km', 5)),
+        ];
+    }
+
+    public function setLocation(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+            'label' => ['nullable', 'string', 'max:80'],
+            'radius' => ['required', 'numeric', 'min:1', 'max:50'],
+        ]);
+
+        $location = [
+            'lat' => (float) $validated['lat'],
+            'lng' => (float) $validated['lng'],
+            'label' => trim((string) ($validated['label'] ?? '')) ?: 'Custom Location',
+            'radius' => (float) $validated['radius'],
+        ];
+
+        $request->session()->put('nearbi_location', $location);
+
+        return response()->json(['data' => $location]);
+    }
+
+    public function home(Request $request): View
+    {
+        $loc = $this->activeLocation($request);
         $categories = Category::with(['children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])
             ->whereNull('parent_id')
             ->where('is_active', true)
@@ -49,9 +92,17 @@ class CustomerWebController extends Controller
             ->get();
 
         $shops = Shop::activeAndVerified()
+            ->withinRadius($loc['lat'], $loc['lng'], $loc['radius'])
             ->withCount(['listings' => fn ($q) => $q->where('is_active', true)])
             ->limit(6)
             ->get();
+
+        if ($shops->isEmpty()) {
+            $shops = Shop::activeAndVerified()
+                ->withCount(['listings' => fn ($q) => $q->where('is_active', true)])
+                ->limit(6)
+                ->get();
+        }
 
         $categorySections = $categories->map(function (Category $cat) {
             $catIds = $cat->children->pluck('id')->push($cat->id)->all();
@@ -71,24 +122,27 @@ class CustomerWebController extends Controller
             ];
         })->filter(fn (array $section) => $section['products']->isNotEmpty())->values();
 
-        return view('home', compact('categories', 'banners', 'rightAd', 'leftAd', 'deals', 'products', 'shops', 'categorySections'));
+        return view('home', compact('categories', 'banners', 'rightAd', 'leftAd', 'deals', 'products', 'shops', 'categorySections', 'loc'));
     }
 
-    public function search(): View
+    public function search(Request $request): View
     {
-        return view('search');
+        $loc = $this->activeLocation($request);
+
+        return view('search', compact('loc'));
     }
 
-    public function product(Product $product, SearchService $searchService): View
+    public function product(Request $request, Product $product, SearchService $searchService): View
     {
         if (! $product->is_active) {
             abort(404);
         }
 
         $product->load(['brand', 'category']);
-        $lat = (float) config('nearbi.seed.center_lat', 12.9716);
-        $lng = (float) config('nearbi.seed.center_lng', 77.5946);
-        $radius = (float) config('nearbi.discovery.max_radius_km', 25);
+        $loc = $this->activeLocation($request);
+        $lat = $loc['lat'];
+        $lng = $loc['lng'];
+        $radius = $loc['radius'];
 
         $data = $searchService->productShops($product, $lat, $lng, $radius, false, null, 'price');
         $shopEntries = collect($data['shops'] ?? []);
@@ -96,7 +150,7 @@ class CustomerWebController extends Controller
         $minPrice = $shopEntries->min('discounted_price') ?? 0;
         $maxPrice = $shopEntries->max('discounted_price') ?? 0;
 
-        return view('product-detail', compact('product', 'shopEntries', 'bestShop', 'minPrice', 'maxPrice'));
+        return view('product-detail', compact('product', 'shopEntries', 'bestShop', 'minPrice', 'maxPrice', 'loc'));
     }
 
     public function shop(Request $request, Shop $shop): View

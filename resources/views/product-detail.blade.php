@@ -198,8 +198,9 @@
 @push('scripts')
 <script>
     let productMap, productRouteLayer;
-    const pCenterLat = {{ (float) config('nearbi.seed.center_lat', 12.9716) }};
-    const pCenterLng = {{ (float) config('nearbi.seed.center_lng', 77.5946) }};
+    const pCenterLat = {{ (float) ($loc['lat'] ?? config('nearbi.seed.center_lat', 12.9716)) }};
+    const pCenterLng = {{ (float) ($loc['lng'] ?? config('nearbi.seed.center_lng', 77.5946)) }};
+    window.addEventListener('nearbi-location-changed', () => window.location.reload());
 
     async function drawProductRoute(destLat, destLng, name) {
         if (!productMap || !productRouteLayer) return;

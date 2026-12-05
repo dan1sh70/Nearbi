@@ -17,6 +17,7 @@ Route::get('/search', [CustomerWebController::class, 'search'])->name('web.searc
 Route::get('/products/{product}', [CustomerWebController::class, 'product'])->name('web.product');
 Route::get('/shops/{shop}', [CustomerWebController::class, 'shop'])->name('web.shop');
 Route::post('/shops/{shop}/rate', [CustomerWebController::class, 'rateShop'])->name('web.shop.rate');
+Route::post('/location', [CustomerWebController::class, 'setLocation'])->name('web.location.update');
 Route::get('/my-orders', [CustomerWebController::class, 'orders'])->name('web.orders');
 Route::get('/profile', [CustomerWebController::class, 'profile'])->name('web.profile');
 
