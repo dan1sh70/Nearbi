@@ -34,4 +34,15 @@ class UserController extends Controller
 
         return back()->with('success', "User \"{$user->name}\" status updated.");
     }
+
+    public function destroy(User $user): RedirectResponse
+    {
+        if ($user->isAdmin()) {
+            return back()->withErrors(['user' => 'Cannot delete admin user.']);
+        }
+
+        $user->delete();
+
+        return back()->with('success', 'User deleted.');
+    }
 }
