@@ -507,6 +507,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
     public function test_shopkeeper_barcode_scanner_lookup_settings_and_draft_publish_flow(): void
     {
         \Illuminate\Support\Facades\Http::fake([
+            'in.openfoodfacts.org/*' => \Illuminate\Support\Facades\Http::response(['status' => 0], 200),
             'world.openfoodfacts.org/*' => \Illuminate\Support\Facades\Http::response([
                 'status' => 1,
                 'product' => [
@@ -518,6 +519,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
                     'image_front_url' => 'https://images.openfoodfacts.org/nutella.jpg',
                 ],
             ], 200),
+            '*' => \Illuminate\Support\Facades\Http::response(['status' => 0], 404),
         ]);
 
         $sk = User::create([
