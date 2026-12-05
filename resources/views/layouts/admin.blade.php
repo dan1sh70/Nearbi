@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'Nearbi Admin')</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex">
+    <aside class="w-64 bg-slate-900 text-slate-100 flex-shrink-0 flex flex-col">
+        <div class="p-6 border-b border-slate-800">
+            <a href="{{ route('admin.dashboard') }}" class="text-xl font-bold tracking-tight text-emerald-400">Nearbi Admin</a>
+            <p class="text-xs text-slate-400 mt-1">Hyperlocal Marketplace</p>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1 text-sm">
+            <a href="{{ route('admin.dashboard') }}"
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+                Dashboard
+            </a>
+            <a href="{{ route('admin.shops.index') }}"
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.shops.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+                Shops & Verification
+            </a>
+            <a href="{{ route('admin.products.index') }}"
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.products.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+                Product Catalogue
+            </a>
+            <a href="{{ route('admin.categories.index') }}"
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.categories.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+                Categories & Brands
+            </a>
+            <a href="{{ route('admin.search-insights') }}"
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.search-insights') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+                Search Insights
+            </a>
+            <a href="{{ route('admin.users.index') }}"
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.users.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+                Users
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-slate-800 text-xs text-slate-400">
+            <div class="mb-2 font-medium text-slate-200">{{ auth()->user()->name ?? 'Admin' }}</div>
+            <form method="POST" action="{{ route('admin.logout') }}">
+                @csrf
+                <button type="submit" class="w-full text-left px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">
+                    Sign Out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-8 overflow-y-auto">
+        @if (session('success'))
+            <div class="mb-6 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="mb-6 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">
+                <ul class="list-disc pl-5 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @yield('content')
+    </main>
+</body>
+</html>
