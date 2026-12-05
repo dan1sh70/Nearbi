@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Models\ShopListing;
@@ -13,13 +14,28 @@ class CustomerWebController extends Controller
 {
     public function home(): View
     {
-        $deals = ShopListing::with(['product', 'shop'])
+        $categories = Category::whereNull('parent_id')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
+
+        $deals = ShopListing::with(['product.brand', 'shop'])
             ->where('is_active', true)
             ->where('stock_status', '!=', 'out_of_stock')
             ->whereHas('shop', fn ($q) => $q->activeAndVerified())
             ->whereHas('product', fn ($q) => $q->where('is_active', true)->where('is_verified', true))
             ->orderByDesc('discount_value')
-            ->limit(3)
+            ->limit(4)
+            ->get();
+
+        $products = Product::with(['brand', 'category'])
+            ->where('is_active', true)
+            ->where('is_verified', true)
+            ->whereHas('listings', fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock'))
+            ->withCount(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')])
+            ->withMin(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')], 'discounted_price')
+            ->orderByDesc('listings_count')
+            ->limit(8)
             ->get();
 
         $shops = Shop::activeAndVerified()
@@ -27,7 +43,7 @@ class CustomerWebController extends Controller
             ->limit(6)
             ->get();
 
-        return view('home', compact('deals', 'shops'));
+        return view('home', compact('categories', 'deals', 'products', 'shops'));
     }
 
     public function search(): View
