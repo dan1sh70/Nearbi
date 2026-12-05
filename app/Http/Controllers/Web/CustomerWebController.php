@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\Ad;
+use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Shop;
@@ -14,10 +16,15 @@ class CustomerWebController extends Controller
 {
     public function home(): View
     {
-        $categories = Category::whereNull('parent_id')
+        $categories = Category::with(['children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])
+            ->whereNull('parent_id')
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->get();
+
+        $banners = Banner::where('is_active', true)->orderBy('sort_order')->get();
+        $rightAd = Ad::where('is_active', true)->where('placement', 'right')->orderBy('sort_order')->first();
+        $leftAd = Ad::where('is_active', true)->where('placement', 'left')->orderBy('sort_order')->first();
 
         $deals = ShopListing::with(['product.brand', 'shop'])
             ->where('is_active', true)
@@ -43,7 +50,7 @@ class CustomerWebController extends Controller
             ->limit(6)
             ->get();
 
-        return view('home', compact('categories', 'deals', 'products', 'shops'));
+        return view('home', compact('categories', 'banners', 'rightAd', 'leftAd', 'deals', 'products', 'shops'));
     }
 
     public function search(): View
