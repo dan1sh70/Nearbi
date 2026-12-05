@@ -7,12 +7,16 @@ use App\Http\Controllers\Web\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Web\Admin\ProductController;
 use App\Http\Controllers\Web\Admin\ShopController;
 use App\Http\Controllers\Web\Admin\UserController;
+use App\Http\Controllers\Web\CustomerWebController;
 use App\Http\Controllers\Web\Shopkeeper\PortalController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [CustomerWebController::class, 'home'])->name('web.home');
+Route::get('/search', [CustomerWebController::class, 'search'])->name('web.search');
+Route::get('/products/{product}', [CustomerWebController::class, 'product'])->name('web.product');
+Route::get('/shops/{shop}', [CustomerWebController::class, 'shop'])->name('web.shop');
+Route::get('/my-orders', [CustomerWebController::class, 'orders'])->name('web.orders');
+Route::get('/profile', [CustomerWebController::class, 'profile'])->name('web.profile');
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
