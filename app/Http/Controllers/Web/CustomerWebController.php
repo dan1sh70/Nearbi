@@ -50,7 +50,25 @@ class CustomerWebController extends Controller
             ->limit(6)
             ->get();
 
-        return view('home', compact('categories', 'banners', 'rightAd', 'leftAd', 'deals', 'products', 'shops'));
+        $categorySections = $categories->map(function (Category $cat) {
+            $catIds = $cat->children->pluck('id')->push($cat->id)->all();
+            $catProducts = Product::with(['brand', 'category'])
+                ->whereIn('category_id', $catIds)
+                ->where('is_active', true)
+                ->where('is_verified', true)
+                ->whereHas('listings', fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock'))
+                ->withCount(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')])
+                ->withMin(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')], 'discounted_price')
+                ->limit(4)
+                ->get();
+
+            return [
+                'category' => $cat,
+                'products' => $catProducts,
+            ];
+        })->filter(fn (array $section) => $section['products']->isNotEmpty())->values();
+
+        return view('home', compact('categories', 'banners', 'rightAd', 'leftAd', 'deals', 'products', 'shops', 'categorySections'));
     }
 
     public function search(): View
