@@ -229,7 +229,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
             'rating' => 5,
             'reviewer_name' => 'Riya Verma',
             'comment' => 'Great fresh stock and fast billing!',
-        ])->assertRedirect("/shops/{$shop->id}");
+        ])->assertRedirect("/shops/{$shop->slug}");
 
         $this->assertDatabaseHas('shop_ratings', [
             'shop_id' => $shop->id,
