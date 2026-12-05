@@ -7,7 +7,7 @@
 @endpush
 
 @section('content')
-    <main class="flex-1 w-full py-3 px-2 sm:px-4">
+    <main class="flex-1 w-full py-4 px-4 sm:px-8 lg:px-12">
         <div class="max-w-[1440px] mx-auto space-y-3">
 
             <!-- Flipkart Signature Horizontal Category + Subcategory Strip (No X-Axis Overflow) -->
