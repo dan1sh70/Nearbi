@@ -1098,7 +1098,7 @@ services:
 
 - [x] **Phase 0:** Bootstrap (Laravel 11, Sanctum, Scout, Meilisearch, Excel, `config/nearbi.php`, `docker-compose.yml`)
 - [x] **Phase 1:** Database, models, seeders
-- [ ] **Phase 2:** Auth & RoleMiddleware
+- [x] **Phase 2:** Auth & RoleMiddleware
 - [ ] **Phase 3:** Shopkeeper shop & listings, Admin verification
 - [ ] **Phase 4:** Core search and location APIs
 - [ ] **Phase 5:** Bulk catalogue tools for shopkeepers
