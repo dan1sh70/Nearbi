@@ -163,6 +163,72 @@
                 @endif
             </section>
 
+            <!-- 3-Card Promo Banner Strip -->
+            <section aria-label="Featured promotions" class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+                <a href="{{ route('web.search', ['q' => 'Amul', 'sort' => 'price']) }}"
+                   style="background: linear-gradient(135deg, #0E5866 0%, #177889 100%);"
+                   class="rounded-xl overflow-hidden grid grid-cols-12 items-center min-h-[150px] text-white shadow-sm hover:shadow-md transition group">
+                    <div class="col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-extrabold leading-snug">Deals You'll Love This Week!</h3>
+                            <p class="text-xs text-white/85 mt-1">Up to 40% Off Nearby</p>
+                        </div>
+                        <div>
+                            <span class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white text-fk-ink text-xs font-bold group-hover:bg-fk-yellow transition">
+                                <span>Shop Deals</span>
+                                <span>→</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-span-5 h-full">
+                        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=480&q=80" alt="Weekly grocery deals"
+                             class="w-full h-full min-h-[150px] object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                </a>
+
+                <a href="{{ route('web.search', ['q' => 'Household']) }}"
+                   style="background: linear-gradient(135deg, #F8D49D 0%, #F3BF76 100%);"
+                   class="rounded-xl overflow-hidden grid grid-cols-12 items-center min-h-[150px] text-fk-ink shadow-sm hover:shadow-md transition group">
+                    <div class="col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-extrabold leading-snug">Home &amp; Daily Essentials</h3>
+                            <p class="text-xs text-fk-ink/75 mt-1">Fresh stock in your area</p>
+                        </div>
+                        <div>
+                            <span class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-fk-ink text-white text-xs font-bold group-hover:bg-fk-blue transition">
+                                <span>Shop Now</span>
+                                <span>→</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-span-5 h-full">
+                        <img src="https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=480&q=80" alt="Home essentials"
+                             class="w-full h-full min-h-[150px] object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                </a>
+
+                <a href="{{ route('web.search', ['q' => 'Electronics']) }}"
+                   style="background: linear-gradient(135deg, #F35C22 0%, #FB773C 100%);"
+                   class="rounded-xl overflow-hidden grid grid-cols-12 items-center min-h-[150px] text-white shadow-sm hover:shadow-md transition group">
+                    <div class="col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-extrabold leading-snug">Compare &amp; Save More!</h3>
+                            <p class="text-xs text-white/90 mt-1">Smart local price picks</p>
+                        </div>
+                        <div>
+                            <span class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white text-fk-ink text-xs font-bold group-hover:bg-fk-yellow transition">
+                                <span>Explore Picks</span>
+                                <span>→</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-span-5 h-full">
+                        <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=480&q=80" alt="Electronics and gadgets"
+                             class="w-full h-full min-h-[150px] object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                </a>
+            </section>
+
             <!-- Popular Products Near You + 2-Column Left Ad Card -->
             <section class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
                 @if ($leftAd)
@@ -238,32 +304,94 @@
                 </section>
             @endforeach
 
-            <!-- Verified Neighbourhood Shops -->
-            <section class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px]">
-                <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-fk-border flex items-center justify-between">
-                    <h2 class="text-base sm:text-lg font-bold text-fk-ink">Verified Neighbourhood Shops</h2>
-                    <a href="{{ route('web.search', ['q' => 'Amul']) }}" class="text-xs font-semibold text-fk-blue hover:underline shrink-0">View on Map →</a>
+            <!-- Enhanced Verified Neighbourhood Shops + Trust Highlights -->
+            <section class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[4px] overflow-hidden">
+                <div class="px-4 sm:px-6 py-4 border-b border-fk-border flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#F8FAFF] to-white">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base sm:text-lg font-bold text-fk-ink">Verified Neighbourhood Shops</h2>
+                            <span class="px-2 py-0.5 rounded-full bg-in-stock-container text-on-in-stock-container text-[10px] font-bold uppercase">Live Stock</span>
+                        </div>
+                        <p class="text-xs text-fk-muted mt-0.5">Trusted local stores around you — check shelf prices &amp; pick up today</p>
+                    </div>
+                    <a href="{{ route('web.search', ['q' => 'Amul']) }}"
+                       class="px-3.5 py-1.5 rounded-full bg-[#F0F5FF] text-fk-blue text-xs font-bold hover:bg-fk-blue hover:text-white transition shrink-0">
+                        View All on Map →
+                    </a>
                 </div>
 
-                <div class="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                     @foreach ($shops as $shop)
                         <a href="{{ route('web.shop', $shop) }}"
-                           class="border border-fk-border rounded-[4px] p-4 flex flex-col justify-between gap-2 hover:border-fk-blue hover:shadow-sm transition">
-                            <div>
-                                <div class="flex items-center justify-between gap-2">
-                                    <h3 class="text-sm font-bold text-fk-ink">{{ $shop->name }}</h3>
-                                    <span class="px-2 py-0.5 rounded-[2px] text-[11px] font-semibold {{ $shop->is_open_now ? 'bg-in-stock-container text-on-in-stock-container' : 'bg-out-of-stock-container text-on-out-of-stock-container' }}">
-                                        {{ $shop->is_open_now ? 'Open' : 'Closed' }}
+                           class="group rounded-xl border border-fk-border/80 bg-white p-4 flex flex-col justify-between gap-3 hover:border-fk-blue/60 hover:shadow-[0_6px_18px_rgba(40,116,240,0.08)] transition">
+                            <div class="space-y-2.5">
+                                <div class="flex items-start justify-between gap-2.5">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <div class="w-10 h-10 rounded-lg bg-[#F0F5FF] text-fk-blue flex items-center justify-center shrink-0 group-hover:bg-fk-blue group-hover:text-white transition">
+                                            <i data-lucide="store" class="w-5 h-5"></i>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <h3 class="text-sm font-bold text-fk-ink group-hover:text-fk-blue truncate flex items-center gap-1">
+                                                <span class="truncate">{{ $shop->name }}</span>
+                                                <i data-lucide="badge-check" class="w-3.5 h-3.5 text-fk-blue shrink-0"></i>
+                                            </h3>
+                                            <div class="text-[11px] text-fk-muted flex items-center gap-1 mt-0.5">
+                                                <i data-lucide="clock" class="w-3 h-3 shrink-0"></i>
+                                                <span>{{ substr((string) ($shop->opening_time ?? '09:00'), 0, 5) }} – {{ substr((string) ($shop->closing_time ?? '21:00'), 0, 5) }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $shop->is_open_now ? 'bg-in-stock-container text-on-in-stock-container' : 'bg-out-of-stock-container text-on-out-of-stock-container' }}">
+                                        {{ $shop->is_open_now ? 'Open Now' : 'Closed' }}
                                     </span>
                                 </div>
-                                <p class="text-xs text-fk-muted mt-1">{{ $shop->address }}, {{ $shop->city }}</p>
+
+                                <p class="text-xs text-fk-muted flex items-start gap-1.5 line-clamp-2">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-fk-muted shrink-0 mt-0.5"></i>
+                                    <span>{{ $shop->address }}, {{ $shop->city }}</span>
+                                </p>
                             </div>
-                            <div class="flex items-center justify-between text-xs pt-2 border-t border-fk-border/60">
-                                <span class="text-fk-muted">{{ $shop->phone }}</span>
-                                <span class="font-semibold text-fk-blue">{{ $shop->listings_count }} items →</span>
+
+                            <div class="flex items-center justify-between text-xs pt-2.5 border-t border-fk-border/60">
+                                <span class="text-fk-muted inline-flex items-center gap-1">
+                                    <i data-lucide="phone" class="w-3 h-3"></i>
+                                    <span>{{ $shop->phone ?: 'Verified Store' }}</span>
+                                </span>
+                                <span class="font-bold text-fk-blue group-hover:translate-x-0.5 transition">{{ $shop->listings_count }} items →</span>
                             </div>
                         </a>
                     @endforeach
+                </div>
+
+                <!-- Pre-Footer Local Shopping Value Strip -->
+                <div class="bg-[#F8FAFC] border-t border-fk-border px-4 sm:px-6 py-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-blue-100 text-fk-blue flex items-center justify-center shrink-0">
+                            <i data-lucide="tags" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-fk-ink">Compare Local Prices</div>
+                            <div class="text-[11px] text-fk-muted">Find the lowest price across nearby shops</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-emerald-100 text-fk-green flex items-center justify-center shrink-0">
+                            <i data-lucide="package-check" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-fk-ink">Live Shelf Availability</div>
+                            <div class="text-[11px] text-fk-muted">Know what is in stock before you step out</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="navigation" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-fk-ink">Instant Store Directions</div>
+                            <div class="text-[11px] text-fk-muted">Built-in route map to every verified shop</div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
