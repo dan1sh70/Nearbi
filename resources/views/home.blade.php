@@ -350,113 +350,65 @@
                 </section>
             @endforeach
 
-            <!-- Enhanced Verified Neighbourhood Shops + Trust Highlights (Lazy-Revealed) -->
+            <!-- Verified Neighbourhood Shops (Lazy-Revealed) -->
             <section x-data="{ visible: false }"
                      x-init="const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { setTimeout(() => visible = true, 160); io.disconnect(); } }, { rootMargin: '120px' }); io.observe($el);"
-                     class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[4px] overflow-hidden">
-                <div class="px-4 sm:px-6 py-4 border-b border-fk-border flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#F8FAFF] to-white">
+                     class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px]">
+                <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-fk-border flex items-center justify-between">
                     <div>
-                        <div class="flex items-center gap-2">
-                            <h2 class="text-base sm:text-lg font-bold text-fk-ink">Verified Neighbourhood Shops</h2>
-                            <span class="px-2 py-0.5 rounded-full bg-in-stock-container text-on-in-stock-container text-[10px] font-bold uppercase">Live Stock</span>
-                        </div>
-                        <p class="text-xs text-fk-muted mt-0.5">Trusted local stores around you — check shelf prices &amp; pick up today</p>
+                        <h2 class="text-base sm:text-lg font-bold text-fk-ink">Verified Neighbourhood Shops</h2>
+                        <p class="text-xs text-fk-muted">Browse local stores around {{ $loc['label'] ?? 'you' }} with live shelf stock</p>
                     </div>
                     <a href="{{ route('web.search', ['q' => 'Amul']) }}"
-                       class="px-3.5 py-1.5 rounded-full bg-[#F0F5FF] text-fk-blue text-xs font-bold hover:bg-fk-blue hover:text-white transition shrink-0">
-                        View All on Map →
+                       class="w-7 h-7 rounded-full bg-fk-blue text-white flex items-center justify-center hover:bg-fk-blue-dark transition shrink-0"
+                       aria-label="View all shops on map">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </a>
                 </div>
 
-                <div x-show="!visible" aria-busy="true" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 animate-pulse">
+                <div x-show="!visible" aria-busy="true" class="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 animate-pulse">
                     @for ($s = 0; $s < 3; $s++)
-                        <div class="rounded-xl border border-fk-border/60 p-4 space-y-3 bg-white">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-10 h-10 rounded-lg bg-slate-200"></div>
-                                <div class="flex-1 space-y-1.5">
-                                    <div class="h-3.5 w-2/3 rounded bg-slate-200"></div>
-                                    <div class="h-3 w-1/3 rounded bg-slate-100"></div>
-                                </div>
-                            </div>
+                        <div class="border border-fk-border/60 rounded-[4px] p-4 space-y-2.5 bg-white">
+                            <div class="h-4 w-2/3 rounded bg-slate-200"></div>
                             <div class="h-3 w-full rounded bg-slate-100"></div>
                             <div class="h-3 w-1/2 rounded bg-slate-200"></div>
                         </div>
                     @endfor
                 </div>
 
-                <div x-show="visible" style="display: none;" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                <div x-show="visible" style="display: none;" class="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     @foreach ($shops as $shop)
                         <a href="{{ route('web.shop', $shop) }}"
-                           class="group rounded-xl border border-fk-border/80 bg-white p-4 flex flex-col justify-between gap-3 hover:border-fk-blue/60 hover:shadow-[0_6px_18px_rgba(40,116,240,0.08)] transition">
-                            <div class="space-y-2.5">
-                                <div class="flex items-start justify-between gap-2.5">
-                                    <div class="flex items-center gap-2.5 min-w-0">
-                                        <div class="w-10 h-10 rounded-lg bg-[#F0F5FF] text-fk-blue flex items-center justify-center shrink-0 group-hover:bg-fk-blue group-hover:text-white transition">
-                                            <i data-lucide="store" class="w-5 h-5"></i>
-                                        </div>
-                                        <div class="min-w-0">
-                                            <h3 class="text-sm font-bold text-fk-ink group-hover:text-fk-blue truncate flex items-center gap-1">
-                                                <span class="truncate">{{ $shop->name }}</span>
-                                                <i data-lucide="badge-check" class="w-3.5 h-3.5 text-fk-blue shrink-0"></i>
-                                            </h3>
-                                            <div class="text-[11px] text-fk-muted flex items-center gap-1 mt-0.5">
-                                                <i data-lucide="clock" class="w-3 h-3 shrink-0"></i>
-                                                <span>{{ substr((string) ($shop->opening_time ?? '09:00'), 0, 5) }} – {{ substr((string) ($shop->closing_time ?? '21:00'), 0, 5) }}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $shop->is_open_now ? 'bg-in-stock-container text-on-in-stock-container' : 'bg-out-of-stock-container text-on-out-of-stock-container' }}">
-                                        {{ $shop->is_open_now ? 'Open Now' : 'Closed' }}
+                           class="group border border-fk-border rounded-[4px] p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 hover:border-fk-blue hover:shadow-sm transition bg-white">
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="text-sm font-bold text-fk-ink group-hover:text-fk-blue truncate">{{ $shop->name }}</h3>
+                                    <span class="text-[11px] font-semibold shrink-0 {{ $shop->is_open_now ? 'text-fk-green' : 'text-fk-muted' }}">
+                                        {{ $shop->is_open_now ? '● Open' : 'Closed' }}
                                     </span>
                                 </div>
-
-                                <p class="text-xs text-fk-muted flex items-start gap-1.5 line-clamp-2">
-                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-fk-muted shrink-0 mt-0.5"></i>
-                                    <span>{{ $shop->address }}, {{ $shop->city }}</span>
-                                </p>
+                                <p class="text-xs text-fk-muted truncate">{{ $shop->address }}, {{ $shop->city }}</p>
                             </div>
-
-                            <div class="flex items-center justify-between text-xs pt-2.5 border-t border-fk-border/60">
-                                <span class="text-fk-muted inline-flex items-center gap-1">
-                                    <i data-lucide="phone" class="w-3 h-3"></i>
-                                    <span>{{ $shop->phone ?: 'Verified Store' }}</span>
-                                </span>
-                                <span class="font-bold text-fk-blue group-hover:translate-x-0.5 transition">{{ $shop->listings_count }} items →</span>
+                            <div class="flex items-center justify-between text-xs pt-2 border-t border-fk-border/60">
+                                <span class="text-fk-muted">{{ substr((string) ($shop->opening_time ?? '09:00'), 0, 5) }} – {{ substr((string) ($shop->closing_time ?? '21:00'), 0, 5) }}</span>
+                                <span class="font-semibold text-fk-blue">{{ $shop->listings_count }} items →</span>
                             </div>
                         </a>
                     @endforeach
                 </div>
+            </section>
 
-                <!-- Pre-Footer Local Shopping Value Strip -->
-                <div class="bg-[#F8FAFC] border-t border-fk-border px-4 sm:px-6 py-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-full bg-blue-100 text-fk-blue flex items-center justify-center shrink-0">
-                            <i data-lucide="tags" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <div class="text-xs font-bold text-fk-ink">Compare Local Prices</div>
-                            <div class="text-[11px] text-fk-muted">Find the lowest price across nearby shops</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-full bg-emerald-100 text-fk-green flex items-center justify-center shrink-0">
-                            <i data-lucide="package-check" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <div class="text-xs font-bold text-fk-ink">Live Shelf Availability</div>
-                            <div class="text-[11px] text-fk-muted">Know what is in stock before you step out</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                            <i data-lucide="navigation" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <div class="text-xs font-bold text-fk-ink">Instant Store Directions</div>
-                            <div class="text-[11px] text-fk-muted">Built-in route map to every verified shop</div>
-                        </div>
-                    </div>
+            <!-- Slim Seller Callout Strip Above Footer -->
+            <section class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-fk-ink">Own a local store? Sell to nearby shoppers on Nearbi</h2>
+                    <p class="text-xs text-fk-muted mt-0.5">List your live shelf prices, manage pickup orders, and get discovered on the neighbourhood map.</p>
                 </div>
+                <a href="{{ route('shopkeeper.login') }}"
+                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[2px] bg-fk-blue text-white text-xs font-bold hover:bg-fk-blue-dark transition shrink-0">
+                    <i data-lucide="store" class="w-3.5 h-3.5"></i>
+                    <span>Become a Seller</span>
+                </a>
             </section>
 
         </div>

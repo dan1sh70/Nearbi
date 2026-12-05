@@ -223,79 +223,68 @@
 
     @yield('content')
 
-    <!-- Enhanced Dark Slate Footer (#172337) -->
+    <!-- Flipkart-Style Utilitarian Dark Slate Footer (#172337) -->
     <footer class="bg-fk-footer text-white mt-auto">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-10 sm:py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 text-xs">
-            <div class="lg:col-span-4 space-y-3">
-                <div class="flex items-center gap-2.5">
-                    <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain bg-white rounded p-1">
-                    <div class="leading-none">
-                        <div class="text-xl font-extrabold tracking-tight text-white">Nearbi</div>
-                        <div class="text-[10px] font-semibold italic text-slate-300">Explore <span class="text-fk-yellow">Local</span></div>
-                    </div>
-                </div>
-                <p class="text-slate-300 leading-relaxed max-w-sm">
-                    Find anything, compare everything, and shop locally. Nearbi connects you with verified neighbourhood stores for live shelf stock and best local prices.
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-10 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-8 text-xs">
+            <div class="lg:col-span-2">
+                <div class="text-[#878787] uppercase font-semibold tracking-wider mb-3 text-[11px]">About</div>
+                <ul class="space-y-2 text-white/90 font-medium">
+                    <li><a href="{{ route('web.home') }}" class="hover:underline">Home</a></li>
+                    <li><a href="{{ route('web.search', ['q' => 'Amul Butter']) }}" class="hover:underline">Nearby Shop Map</a></li>
+                    <li><a href="{{ route('admin.login') }}" class="hover:underline">Admin Console</a></li>
+                </ul>
+            </div>
+
+            <div class="lg:col-span-2">
+                <div class="text-[#878787] uppercase font-semibold tracking-wider mb-3 text-[11px]">Customer</div>
+                <ul class="space-y-2 text-white/90 font-medium">
+                    <li><a href="{{ route('web.orders') }}" class="hover:underline">My Pickups &amp; Orders</a></li>
+                    <li><a href="{{ route('web.profile') }}" class="hover:underline">Account Settings</a></li>
+                    <li><button type="button" onclick="window.nearbiLocationPicker?.open()" class="hover:underline text-left">Set Location &amp; Radius</button></li>
+                </ul>
+            </div>
+
+            <div class="lg:col-span-2">
+                <div class="text-[#878787] uppercase font-semibold tracking-wider mb-3 text-[11px]">For Sellers</div>
+                <ul class="space-y-2 text-white/90 font-medium">
+                    <li><a href="{{ route('shopkeeper.login') }}" class="hover:underline">Shopkeeper Login</a></li>
+                    <li><a href="{{ route('shopkeeper.listings') }}" class="hover:underline">Manage Inventory</a></li>
+                    <li><a href="{{ route('shopkeeper.orders') }}" class="hover:underline">Shop Orders</a></li>
+                </ul>
+            </div>
+
+            <div class="lg:col-span-2">
+                <div class="text-[#878787] uppercase font-semibold tracking-wider mb-3 text-[11px]">Discover</div>
+                <ul class="space-y-2 text-white/90 font-medium">
+                    <li><a href="{{ route('web.search', ['sort' => 'price']) }}" class="hover:underline">Lowest Local Prices</a></li>
+                    <li><a href="{{ route('web.search', ['sort' => 'distance']) }}" class="hover:underline">Closest Stores</a></li>
+                </ul>
+            </div>
+
+            <div class="col-span-2 sm:col-span-4 lg:col-span-4 lg:border-l lg:border-[#454D5E] lg:pl-8 space-y-2">
+                <div class="text-[#878787] uppercase font-semibold tracking-wider mb-2 text-[11px]">Nearbi Hyperlocal Marketplace</div>
+                <p class="text-slate-300 leading-relaxed">
+                    Nearbi connects shoppers with verified neighbourhood stores for live shelf stock, transparent price comparison, and fast walk-in pickup.
                 </p>
-                <div class="pt-1">
-                    <a href="{{ route('web.search', ['q' => 'Amul Butter']) }}"
-                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-fk-blue text-white text-xs font-bold hover:bg-fk-blue-dark transition">
-                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
-                        <span>Explore Nearby Shops</span>
-                    </a>
-                </div>
-            </div>
-
-            <div class="lg:col-span-2">
-                <div class="text-[#878787] uppercase font-semibold tracking-wide mb-3 text-[11px]">About</div>
-                <ul class="space-y-2.5 text-slate-200">
-                    <li><a href="{{ route('web.home') }}" class="hover:text-white hover:underline">Home</a></li>
-                    <li><a href="{{ route('web.search', ['q' => 'Amul Butter']) }}" class="hover:text-white hover:underline">Nearby Shop Map</a></li>
-                    <li><a href="{{ route('admin.login') }}" class="hover:text-white hover:underline">Admin Console</a></li>
-                </ul>
-            </div>
-
-            <div class="lg:col-span-2">
-                <div class="text-[#878787] uppercase font-semibold tracking-wide mb-3 text-[11px]">Customer</div>
-                <ul class="space-y-2.5 text-slate-200">
-                    <li><a href="{{ route('web.orders') }}" class="hover:text-white hover:underline">My Pickups &amp; Orders</a></li>
-                    <li><a href="{{ route('web.profile') }}" class="hover:text-white hover:underline">Account Settings</a></li>
-                    <li><button type="button" onclick="window.nearbiLocationPicker?.open()" class="hover:text-white hover:underline text-left">Change Location</button></li>
-                </ul>
-            </div>
-
-            <div class="lg:col-span-2">
-                <div class="text-[#878787] uppercase font-semibold tracking-wide mb-3 text-[11px]">For Shops</div>
-                <ul class="space-y-2.5 text-slate-200">
-                    <li><a href="{{ route('shopkeeper.login') }}" class="hover:text-white hover:underline">Seller Portal Login</a></li>
-                    <li><a href="{{ route('shopkeeper.listings') }}" class="hover:text-white hover:underline">Manage Inventory</a></li>
-                    <li><a href="{{ route('shopkeeper.orders') }}" class="hover:text-white hover:underline">Shop Orders</a></li>
-                </ul>
-            </div>
-
-            <div class="lg:col-span-2 space-y-2.5">
-                <div class="text-[#878787] uppercase font-semibold tracking-wide mb-3 text-[11px]">Nearbi Promise</div>
-                <div class="flex items-center gap-2 text-slate-200">
-                    <i data-lucide="shield-check" class="w-4 h-4 text-fk-yellow shrink-0"></i>
-                    <span>100% Verified Stores</span>
-                </div>
-                <div class="flex items-center gap-2 text-slate-200">
-                    <i data-lucide="zap" class="w-4 h-4 text-fk-yellow shrink-0"></i>
-                    <span>Real-Time Shelf Stock</span>
-                </div>
-                <div class="flex items-center gap-2 text-slate-200">
-                    <i data-lucide="store" class="w-4 h-4 text-fk-yellow shrink-0"></i>
-                    <span>Walk-In &amp; Local Pickup</span>
-                </div>
+                <p class="text-slate-400 pt-1">
+                    Bengaluru, India · <span class="text-slate-300">support@nearbi.com</span>
+                </p>
             </div>
         </div>
+
         <div class="border-t border-[#454D5E]">
-            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-                <div>© {{ date('Y') }} Nearbi.com · Hyperlocal Marketplace</div>
-                <div class="flex items-center gap-4">
-                    <a href="{{ route('shopkeeper.login') }}" class="hover:text-white transition">Become a Seller</a>
-                    <a href="{{ route('web.search') }}" class="hover:text-white transition">Store Map</a>
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-white/90">
+                <div class="flex flex-wrap items-center gap-6">
+                    <a href="{{ route('shopkeeper.login') }}" class="inline-flex items-center gap-1.5 hover:underline">
+                        <i data-lucide="store" class="w-3.5 h-3.5 text-fk-yellow"></i>
+                        <span>Become a Seller</span>
+                    </a>
+                    <a href="{{ route('web.search') }}" class="inline-flex items-center gap-1.5 hover:underline">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-fk-yellow"></i>
+                        <span>Store Map</span>
+                    </a>
                 </div>
+                <div class="text-slate-400">© {{ date('Y') }} Nearbi.com</div>
             </div>
         </div>
     </footer>
