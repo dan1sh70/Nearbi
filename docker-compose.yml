@@ -44,6 +44,13 @@ services:
     volumes:
       - meilisearch_data:/meili_data
 
+  ai_service:
+    build: ./ai_service
+    container_name: nearbi_ai_service
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+
 volumes:
   mysql_data:
   redis_data:
