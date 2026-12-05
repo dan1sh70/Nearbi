@@ -33,7 +33,7 @@
                                class="flex flex-col items-center gap-1.5 group">
                                 <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#F0F5FF] overflow-hidden flex items-center justify-center text-fk-blue group-hover:bg-fk-blue group-hover:text-white transition">
                                     @if ($cat->image)
-                                        <img src="{{ $cat->image }}" alt="{{ $cat->name }}" class="w-full h-full object-cover">
+                                        <img src="{{ $cat->image }}" alt="{{ $cat->name }}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                     @else
                                         <i data-lucide="{{ $iconMap[$cat->slug] ?? 'tag' }}" class="w-5 h-5"></i>
                                     @endif
@@ -90,7 +90,7 @@
                                 </div>
                                 <div class="md:col-span-5 flex justify-center md:justify-end">
                                     @if ($banner->image_url)
-                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}"
+                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy" decoding="async"
                                              class="w-full max-w-sm h-36 sm:h-44 lg:h-52 object-cover rounded-[4px] shadow-md border border-white/20">
                                     @endif
                                 </div>
@@ -112,7 +112,8 @@
             @endif
 
             <!-- Top Deals Nearby + 2-Column Right Ad Card -->
-            <section class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <section x-data="{ ready: false }" x-init="setTimeout(() => ready = true, 180)"
+                     class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
                 <div class="{{ $rightAd ? 'lg:col-span-10' : 'lg:col-span-12' }} bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] flex flex-col">
                     <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-fk-border flex items-center justify-between">
                         <div>
@@ -126,7 +127,21 @@
                         </a>
                     </div>
 
-                    <div class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 flex-1">
+                    <!-- Skeleton Grid -->
+                    <div x-show="!ready" aria-busy="true" class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 flex-1 animate-pulse">
+                        @for ($s = 0; $s < 4; $s++)
+                            <div class="rounded-xl border border-fk-border/60 bg-white overflow-hidden">
+                                <div class="aspect-[4/3] bg-slate-200"></div>
+                                <div class="p-3 space-y-2">
+                                    <div class="h-3.5 w-3/4 rounded bg-slate-200"></div>
+                                    <div class="h-4 w-1/2 rounded bg-slate-200"></div>
+                                    <div class="h-3 w-2/3 rounded bg-slate-100"></div>
+                                </div>
+                            </div>
+                        @endfor
+                    </div>
+
+                    <div x-show="ready" style="display: none;" class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 flex-1">
                         @forelse ($deals as $deal)
                             <x-product-card
                                 :product="$deal->product"
@@ -181,7 +196,7 @@
                         </div>
                     </div>
                     <div class="col-span-5 h-full">
-                        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=480&q=80" alt="Weekly grocery deals"
+                        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=480&q=80" alt="Weekly grocery deals" loading="lazy" decoding="async"
                              class="w-full h-full min-h-[150px] object-cover group-hover:scale-105 transition duration-300">
                     </div>
                 </a>
@@ -202,7 +217,7 @@
                         </div>
                     </div>
                     <div class="col-span-5 h-full">
-                        <img src="https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=480&q=80" alt="Home essentials"
+                        <img src="https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=480&q=80" alt="Home essentials" loading="lazy" decoding="async"
                              class="w-full h-full min-h-[150px] object-cover group-hover:scale-105 transition duration-300">
                     </div>
                 </a>
@@ -223,14 +238,16 @@
                         </div>
                     </div>
                     <div class="col-span-5 h-full">
-                        <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=480&q=80" alt="Electronics and gadgets"
+                        <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=480&q=80" alt="Electronics and gadgets" loading="lazy" decoding="async"
                              class="w-full h-full min-h-[150px] object-cover group-hover:scale-105 transition duration-300">
                     </div>
                 </a>
             </section>
 
             <!-- Popular Products Near You + 2-Column Left Ad Card -->
-            <section class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <section x-data="{ visible: false }"
+                     x-init="const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { setTimeout(() => visible = true, 160); io.disconnect(); } }, { rootMargin: '120px' }); io.observe($el);"
+                     class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
                 @if ($leftAd)
                     <a href="{{ $leftAd->target_url }}"
                        class="lg:col-span-2 bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] overflow-hidden flex flex-col justify-between border border-fk-border/60 hover:shadow-md transition group">
@@ -265,7 +282,21 @@
                         </a>
                     </div>
 
-                    <div class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 flex-1">
+                    <!-- Skeleton Grid -->
+                    <div x-show="!visible" aria-busy="true" class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 flex-1 animate-pulse">
+                        @for ($s = 0; $s < 4; $s++)
+                            <div class="rounded-xl border border-fk-border/60 bg-white overflow-hidden">
+                                <div class="aspect-[4/3] bg-slate-200"></div>
+                                <div class="p-3 space-y-2">
+                                    <div class="h-3.5 w-3/4 rounded bg-slate-200"></div>
+                                    <div class="h-4 w-1/2 rounded bg-slate-200"></div>
+                                    <div class="h-3 w-2/3 rounded bg-slate-100"></div>
+                                </div>
+                            </div>
+                        @endfor
+                    </div>
+
+                    <div x-show="visible" style="display: none;" class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 flex-1">
                         @foreach ($products as $prod)
                             <x-product-card
                                 :product="$prod"
@@ -277,9 +308,11 @@
                 </div>
             </section>
 
-            <!-- Category-Wise Product Sections (Only categories with in-stock products) -->
+            <!-- Category-Wise Product Sections (Only categories with in-stock products, Lazy-Revealed) -->
             @foreach ($categorySections as $section)
-                <section class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px]">
+                <section x-data="{ visible: false }"
+                         x-init="const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { setTimeout(() => visible = true, 160); io.disconnect(); } }, { rootMargin: '120px' }); io.observe($el);"
+                         class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px]">
                     <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-fk-border flex items-center justify-between">
                         <div>
                             <h2 class="text-base sm:text-lg font-bold text-fk-ink">Best of {{ $section['category']->name }}</h2>
@@ -292,7 +325,20 @@
                         </a>
                     </div>
 
-                    <div class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                    <div x-show="!visible" aria-busy="true" class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-pulse">
+                        @for ($s = 0; $s < 4; $s++)
+                            <div class="rounded-xl border border-fk-border/60 bg-white overflow-hidden">
+                                <div class="aspect-[4/3] bg-slate-200"></div>
+                                <div class="p-3 space-y-2">
+                                    <div class="h-3.5 w-3/4 rounded bg-slate-200"></div>
+                                    <div class="h-4 w-1/2 rounded bg-slate-200"></div>
+                                    <div class="h-3 w-2/3 rounded bg-slate-100"></div>
+                                </div>
+                            </div>
+                        @endfor
+                    </div>
+
+                    <div x-show="visible" style="display: none;" class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                         @foreach ($section['products'] as $prod)
                             <x-product-card
                                 :product="$prod"
@@ -304,8 +350,10 @@
                 </section>
             @endforeach
 
-            <!-- Enhanced Verified Neighbourhood Shops + Trust Highlights -->
-            <section class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[4px] overflow-hidden">
+            <!-- Enhanced Verified Neighbourhood Shops + Trust Highlights (Lazy-Revealed) -->
+            <section x-data="{ visible: false }"
+                     x-init="const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { setTimeout(() => visible = true, 160); io.disconnect(); } }, { rootMargin: '120px' }); io.observe($el);"
+                     class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[4px] overflow-hidden">
                 <div class="px-4 sm:px-6 py-4 border-b border-fk-border flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#F8FAFF] to-white">
                     <div>
                         <div class="flex items-center gap-2">
@@ -320,7 +368,23 @@
                     </a>
                 </div>
 
-                <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                <div x-show="!visible" aria-busy="true" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 animate-pulse">
+                    @for ($s = 0; $s < 3; $s++)
+                        <div class="rounded-xl border border-fk-border/60 p-4 space-y-3 bg-white">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-lg bg-slate-200"></div>
+                                <div class="flex-1 space-y-1.5">
+                                    <div class="h-3.5 w-2/3 rounded bg-slate-200"></div>
+                                    <div class="h-3 w-1/3 rounded bg-slate-100"></div>
+                                </div>
+                            </div>
+                            <div class="h-3 w-full rounded bg-slate-100"></div>
+                            <div class="h-3 w-1/2 rounded bg-slate-200"></div>
+                        </div>
+                    @endfor
+                </div>
+
+                <div x-show="visible" style="display: none;" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                     @foreach ($shops as $shop)
                         <a href="{{ route('web.shop', $shop) }}"
                            class="group rounded-xl border border-fk-border/80 bg-white p-4 flex flex-col justify-between gap-3 hover:border-fk-blue/60 hover:shadow-[0_6px_18px_rgba(40,116,240,0.08)] transition">
