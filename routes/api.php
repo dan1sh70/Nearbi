@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\ShopVerificationController;
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\Shopkeeper\ListingController;
+use App\Http\Controllers\Api\Shopkeeper\ShopController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -16,3 +19,32 @@ Route::prefix('auth')->group(function () {
         Route::post('/fcm-token', [AuthController::class, 'storeFcmToken']);
     });
 });
+
+Route::prefix('shopkeeper')
+    ->middleware(['auth:sanctum', 'role:shopkeeper'])
+    ->group(function () {
+        Route::post('/shop', [ShopController::class, 'store']);
+        Route::get('/shop', [ShopController::class, 'show']);
+        Route::put('/shop', [ShopController::class, 'update']);
+        Route::patch('/shop/hours', [ShopController::class, 'updateHours']);
+
+        Route::middleware('shop.verified')->group(function () {
+            Route::get('/listings', [ListingController::class, 'index']);
+            Route::post('/listings', [ListingController::class, 'store']);
+            Route::get('/listings/{listing}', [ListingController::class, 'show']);
+            Route::put('/listings/{listing}', [ListingController::class, 'update']);
+            Route::delete('/listings/{listing}', [ListingController::class, 'destroy']);
+            Route::patch('/listings/{listing}/toggle', [ListingController::class, 'toggle']);
+            Route::patch('/listings/{listing}/confirm-stock', [ListingController::class, 'confirmStock']);
+        });
+    });
+
+Route::prefix('admin')
+    ->middleware(['auth:sanctum', 'role:admin'])
+    ->group(function () {
+        Route::get('/shops', [ShopVerificationController::class, 'index']);
+        Route::get('/shops/{shop}', [ShopVerificationController::class, 'show']);
+        Route::patch('/shops/{shop}/approve', [ShopVerificationController::class, 'approve']);
+        Route::patch('/shops/{shop}/reject', [ShopVerificationController::class, 'reject']);
+        Route::patch('/shops/{shop}/toggle-active', [ShopVerificationController::class, 'toggleActive']);
+    });
