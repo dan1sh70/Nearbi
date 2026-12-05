@@ -11,6 +11,8 @@ use App\Http\Resources\ProductResource;
 use App\Jobs\SyncProductToSearch;
 use App\Models\Product;
 use App\Models\ProductUploadJob;
+use App\Models\ShopListing;
+use App\Services\CatalogueService;
 use App\Services\SearchService;
 use App\Services\UploadService;
 use Illuminate\Http\JsonResponse;
@@ -23,23 +25,88 @@ class UploadController extends Controller
     public function __construct(
         private UploadService $uploadService,
         private SearchService $searchService,
+        private CatalogueService $catalogueService,
     ) {}
 
     public function barcode(BarcodeLookupRequest $request): JsonResponse
     {
-        $product = $this->uploadService->lookupByBarcode($request->validated('barcode'));
+        $result = $this->catalogueService->findByBarcode($request->validated('barcode'));
 
-        if (! $product) {
+        if ($result->status === 'error') {
             return response()->json([
-                'found' => false,
-                'product' => null,
+                'message' => 'Product lookup is temporarily unavailable. You can enter details manually.',
+            ], 503);
+        }
+
+        if ($result->status === 'not_found') {
+            return response()->json([
+                'message' => 'Product not found. You can create a new one.',
+            ], 404);
+        }
+
+        $shopId = $request->user()?->shop?->id;
+
+        if ($result->product !== null) {
+            $alreadyListed = $shopId
+                ? ShopListing::where('shop_id', $shopId)->where('product_id', $result->product->id)->exists()
+                : false;
+
+            return response()->json([
+                'source' => 'nearbi',
+                'product' => new ProductResource($result->product),
+                'needs_review' => (bool) ($result->product->meta['needs_review'] ?? ! $result->product->is_verified),
+                'already_listed' => $alreadyListed,
             ]);
         }
 
+        $ext = $result->data;
+        [, $categoryNeedsReview] = $this->catalogueService->resolveCategoryFromTags($ext->tags);
+
         return response()->json([
-            'found' => true,
-            'product' => new ProductResource($product),
+            'source' => $result->source,
+            'product' => $ext->toArray(),
+            'needs_review' => $ext->needsReview || $categoryNeedsReview,
+            'already_listed' => false,
         ]);
+    }
+
+    public function confirmBarcode(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'barcode' => ['required', 'string', 'max:20'],
+            'price' => ['required', 'numeric', 'min:0.01'],
+            'stock_quantity' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $shop = $request->user()->shop;
+        $result = $this->catalogueService->findByBarcode($data['barcode']);
+
+        if ($result->status !== 'found') {
+            return response()->json(['message' => 'Product not found. You can create a new one.'], 404);
+        }
+
+        $product = $result->product
+            ?? $this->catalogueService->createFromExternalData($result->data, $request->user()->id);
+
+        $listing = ShopListing::updateOrCreate(
+            ['shop_id' => $shop->id, 'product_id' => $product->id],
+            [
+                'price' => $data['price'],
+                'discount_type' => 'none',
+                'discount_value' => 0,
+                'stock_quantity' => $data['stock_quantity'],
+                'stock_status' => $data['stock_quantity'] > 0 ? 'in_stock' : 'out_of_stock',
+                'is_active' => true,
+                'last_confirmed_at' => now(),
+            ]
+        );
+
+        SyncProductToSearch::dispatch($product->id);
+
+        return response()->json([
+            'product' => new ProductResource($product->load(['brand', 'category'])),
+            'listing' => $listing,
+        ], 201);
     }
 
     public function csv(CsvUploadRequest $request): JsonResponse

@@ -69,6 +69,7 @@ Route::prefix('shopkeeper')
             Route::patch('/listings/{listing}/confirm-stock', [ListingController::class, 'confirmStock']);
 
             Route::post('/upload/barcode', [UploadController::class, 'barcode']);
+            Route::post('/upload/barcode/confirm', [UploadController::class, 'confirmBarcode']);
             Route::post('/upload/csv', [UploadController::class, 'csv']);
             Route::post('/upload/image-scan', [UploadController::class, 'imageScan']);
             Route::get('/upload/jobs', [UploadController::class, 'jobs']);

@@ -5,12 +5,14 @@ namespace App\Jobs;
 use App\Models\Product;
 use App\Models\ProductUploadJob;
 use App\Models\ShopListing;
+use App\Services\CatalogueService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
@@ -77,6 +79,20 @@ class ProcessCsvUpload implements ShouldQueue
                 $product = null;
                 if (! empty($barcode)) {
                     $product = Product::where('barcode', $barcode)->first();
+
+                    if (! $product && ! RateLimiter::tooManyAttempts('csv-barcode-lookup', 60)) {
+                        RateLimiter::hit('csv-barcode-lookup', 60);
+                        try {
+                            $catalogueService = app(CatalogueService::class);
+                            $lookupResult = $catalogueService->findByBarcode($barcode);
+                            if ($lookupResult->status === 'found') {
+                                $product = $lookupResult->product
+                                    ?? $catalogueService->createFromExternalData($lookupResult->data, $job->shop?->user_id);
+                            }
+                        } catch (Throwable) {
+                            // Fall through to name lookup / error logging
+                        }
+                    }
                 }
 
                 if (! $product && ! empty($productName)) {

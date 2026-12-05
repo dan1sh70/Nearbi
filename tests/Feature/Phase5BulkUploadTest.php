@@ -41,6 +41,10 @@ class Phase5BulkUploadTest extends TestCase
 
     public function test_barcode_lookup_found_and_not_found(): void
     {
+        Http::fake([
+            '*' => Http::response(['status' => 0], 404),
+        ]);
+
         [$user] = $this->makeVerifiedShopkeeper();
         $cat = Category::create(['name' => 'Dairy', 'slug' => 'dairy']);
         $product = Product::withoutSyncingToSearch(fn () => Product::create([
@@ -55,18 +59,21 @@ class Phase5BulkUploadTest extends TestCase
         $this->actingAs($user)
             ->postJson('/api/shopkeeper/upload/barcode', ['barcode' => '8901262010016'])
             ->assertOk()
-            ->assertJsonPath('found', true)
-            ->assertJsonPath('product.id', $product->id);
+            ->assertJsonPath('source', 'nearbi')
+            ->assertJsonPath('product.id', $product->id)
+            ->assertJsonPath('already_listed', false);
 
         $this->actingAs($user)
             ->postJson('/api/shopkeeper/upload/barcode', ['barcode' => '0000000000000'])
-            ->assertOk()
-            ->assertJsonPath('found', false)
-            ->assertJsonPath('product', null);
+            ->assertStatus(404)
+            ->assertJsonPath('message', 'Product not found. You can create a new one.');
     }
 
     public function test_csv_upload_processes_rows_and_logs_errors(): void
     {
+        Http::fake([
+            '*' => Http::response(['status' => 0], 404),
+        ]);
         Storage::fake('local');
         [$user, $shop] = $this->makeVerifiedShopkeeper();
         $cat = Category::create(['name' => 'Staples', 'slug' => 'staples']);

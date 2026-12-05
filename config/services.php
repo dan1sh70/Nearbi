@@ -31,4 +31,16 @@ return [
         ],
     ],
 
+    'openfoodfacts' => [
+        'base_url' => env('OFF_BASE_URL', 'https://world.openfoodfacts.org'),
+        'user_agent' => env('OFF_USER_AGENT', 'Nearbi/1.0 (' . env('MAIL_FROM_ADDRESS', 'noreply@nearbi.com') . ')'),
+        'timeout' => (int) env('OFF_TIMEOUT', 5),
+        'retries' => (int) env('OFF_RETRIES', 2),
+        'cache_ttl' => (int) env('OFF_CACHE_TTL', 604800),
+        'fallback_sources' => [
+            'https://world.openbeautyfacts.org',
+            'https://world.openproductsfacts.org',
+        ],
+    ],
+
 ];

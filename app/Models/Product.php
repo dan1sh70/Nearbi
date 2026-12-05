@@ -22,7 +22,10 @@ class Product extends Model
         'unit',
         'barcode',
         'images',
+        'image_url',
         'tags',
+        'meta',
+        'source',
         'is_active',
         'is_verified',
         'views_count',
@@ -34,6 +37,7 @@ class Product extends Model
         return [
             'images' => 'array',
             'tags' => 'array',
+            'meta' => 'array',
             'is_active' => 'boolean',
             'is_verified' => 'boolean',
         ];

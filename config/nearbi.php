@@ -7,6 +7,15 @@ return [
     ],
     'barcode' => [
         'barcodelookup_key' => env('BARCODELOOKUP_API_KEY'),
+        'category_keywords' => [
+            'groceries-staples' => ['food', 'snack', 'spread', 'chocolate', 'biscuit', 'cookie', 'noodle', 'rice', 'flour', 'oil', 'butter', 'dairy', 'milk', 'cheese', 'spice', 'breakfast', 'cereal', 'sauce'],
+            'beverages' => ['beverage', 'drink', 'juice', 'coffee', 'tea', 'soda', 'water', 'cola'],
+            'personal-care' => ['beauty', 'cosmetic', 'shampoo', 'soap', 'lotion', 'cream', 'toothpaste', 'skin', 'hair', 'deodorant'],
+            'pharmacy-health' => ['medicine', 'vitamin', 'supplement', 'health', 'pharma', 'bandage'],
+            'household-cleaning' => ['clean', 'detergent', 'dish', 'laundry', 'household', 'disinfectant'],
+            'stationery-office' => ['stationery', 'notebook', 'pen', 'paper', 'office'],
+            'baby-pet-care' => ['baby', 'diaper', 'pet', 'dog', 'cat'],
+        ],
     ],
     'ai' => [
         'service_url' => env('AI_SERVICE_URL', 'http://localhost:8001'),
