@@ -17,3 +17,7 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+ai_service/.venv/
+ai_service/__pycache__/
+ai_service/.pytest_cache/
