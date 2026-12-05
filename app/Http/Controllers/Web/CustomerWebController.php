@@ -44,7 +44,7 @@ class CustomerWebController extends Controller
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
             'label' => ['nullable', 'string', 'max:80'],
-            'radius' => ['required', 'numeric', 'min:1', 'max:50'],
+            'radius' => ['required', 'numeric', 'min:1', 'max:200'],
         ]);
 
         $location = [

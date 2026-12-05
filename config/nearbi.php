@@ -3,7 +3,7 @@
 return [
     'discovery' => [
         'default_radius_km' => (float) env('NEARBI_DEFAULT_RADIUS_KM', 5),
-        'max_radius_km' => (float) env('NEARBI_MAX_RADIUS_KM', 25),
+        'max_radius_km' => (float) env('NEARBI_MAX_RADIUS_KM', 100),
     ],
     'ai' => [
         'service_url' => env('AI_SERVICE_URL', 'http://localhost:8001'),

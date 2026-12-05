@@ -76,7 +76,7 @@
                     <span>Distance</span>
                     <span class="text-fk-blue tabular-nums" x-text="radius + ' km'"></span>
                 </div>
-                <input type="range" min="1" max="25" step="1" x-model.number="radius" @change="window.nearbiSyncLocation?.({ radius: Number(radius) }); updateMapCenter(); search();"
+                <input type="range" min="1" max="100" step="1" x-model.number="radius" @change="window.nearbiSyncLocation?.({ radius: Number(radius) }); updateMapCenter(); search();"
                        class="w-full accent-[#2874F0] cursor-pointer">
                 <button type="button" @click="useGps()"
                         class="w-full py-1.5 px-2.5 rounded-[2px] border border-fk-border hover:border-fk-blue text-xs font-semibold text-fk-blue flex items-center justify-center gap-1.5">

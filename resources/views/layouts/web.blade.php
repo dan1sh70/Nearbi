@@ -372,12 +372,12 @@
                         <label for="loc-radius-input" class="font-bold text-fk-ink uppercase tracking-wide text-[11px]">Search Radius</label>
                         <span id="loc-radius-preview" class="px-2 py-0.5 rounded bg-[#F0F5FF] text-fk-blue font-bold tabular-nums">5 km</span>
                     </div>
-                    <input type="range" id="loc-radius-input" min="1" max="25" step="1" value="5"
+                    <input type="range" id="loc-radius-input" min="1" max="100" step="1" value="5"
                            class="w-full accent-[#2874F0] cursor-pointer">
                     <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                        @foreach ([2, 5, 10, 15, 25] as $presetKm)
+                        @foreach ([2, 5, 10, 25, 50, 100] as $presetKm)
                             <button type="button" data-radius="{{ $presetKm }}"
-                                    class="loc-radius-preset flex-1 min-w-[48px] py-1 rounded-[2px] border border-fk-border bg-white text-[11px] font-semibold text-fk-ink hover:border-fk-blue hover:text-fk-blue transition">
+                                    class="loc-radius-preset flex-1 min-w-[44px] py-1 rounded-[2px] border border-fk-border bg-white text-[11px] font-semibold text-fk-ink hover:border-fk-blue hover:text-fk-blue transition">
                                 {{ $presetKm }} km
                             </button>
                         @endforeach
@@ -496,7 +496,7 @@
                         pickerCircle.setLatLng([currentLat, currentLng]);
                         pickerCircle.setRadius(currentRadius * 1000);
                     }
-                    pickerMap.setView([currentLat, currentLng], currentRadius >= 15 ? 11 : (currentRadius >= 8 ? 12 : 13));
+                    pickerMap.setView([currentLat, currentLng], currentRadius >= 60 ? 9 : (currentRadius >= 30 ? 10 : (currentRadius >= 15 ? 11 : (currentRadius >= 8 ? 12 : 13))));
                 }
                 updatePreview();
             }
