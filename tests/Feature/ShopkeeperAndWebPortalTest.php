@@ -1,0 +1,173 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\Shop;
+use App\Models\ShopListing;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class ShopkeeperAndWebPortalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_web_landing_page_and_admin_orders_and_edits(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Search Nearby Shops');
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@nearbi.com',
+            'password' => Hash::make('Admin@1234'),
+            'role' => 'admin',
+        ]);
+
+        $customer = User::create([
+            'name' => 'Customer',
+            'email' => 'cust@nearbi.com',
+            'password' => Hash::make('Pass1234'),
+            'role' => 'customer',
+        ]);
+
+        $sk = User::create([
+            'name' => 'Shopkeeper',
+            'email' => 'sk@nearbi.com',
+            'password' => Hash::make('Pass1234'),
+            'role' => 'shopkeeper',
+        ]);
+
+        $shop = Shop::create([
+            'user_id' => $sk->id,
+            'name' => 'Test Mart',
+            'slug' => 'test-mart',
+            'city' => 'Bengaluru',
+            'latitude' => 12.9716,
+            'longitude' => 77.5946,
+            'is_verified' => true,
+            'is_active' => true,
+            'verification_status' => 'approved',
+        ]);
+
+        $cat = Category::create(['name' => 'Dairy', 'slug' => 'dairy']);
+        $product = Product::withoutSyncingToSearch(fn () => Product::create([
+            'category_id' => $cat->id,
+            'name' => 'Old Milk Name',
+            'slug' => 'old-milk',
+            'is_verified' => true,
+        ]));
+
+        $order = Order::create([
+            'order_number' => 'NRB-TEST0001',
+            'customer_id' => $customer->id,
+            'shop_id' => $shop->id,
+            'status' => 'pending',
+            'type' => 'pickup',
+            'subtotal' => 100,
+            'total_amount' => 100,
+        ]);
+
+        // Admin API orders
+        $this->actingAs($admin)->getJson('/api/admin/orders')
+            ->assertOk()
+            ->assertJsonPath('data.0.order_number', 'NRB-TEST0001');
+
+        // Admin Web shop detail & orders
+        $this->actingAs($admin)->get("/admin/shops/{$shop->id}")->assertOk()->assertSee('Test Mart');
+        $this->actingAs($admin)->get('/admin/orders')->assertOk()->assertSee('NRB-TEST0001');
+        $this->actingAs($admin)->get("/admin/orders/{$order->id}")->assertOk()->assertSee('NRB-TEST0001');
+
+        // Admin Web product update
+        $this->actingAs($admin)->put("/admin/products/{$product->id}", [
+            'category_id' => $cat->id,
+            'name' => 'Fresh Toned Milk',
+            'unit' => '1L',
+        ])->assertRedirect();
+        $this->assertEquals('Fresh Toned Milk', $product->fresh()->name);
+
+        // Admin Web delete deletable user
+        $extra = User::create([
+            'name' => 'Delete Me',
+            'email' => 'del@nearbi.com',
+            'password' => Hash::make('Pass1234'),
+            'role' => 'customer',
+        ]);
+        $this->actingAs($admin)->delete("/admin/users/{$extra->id}")->assertRedirect();
+        $this->assertDatabaseMissing('users', ['id' => $extra->id]);
+    }
+
+    public function test_shopkeeper_web_portal_login_shop_listings_and_orders(): void
+    {
+        $this->get('/shopkeeper')->assertRedirect('/shopkeeper/login');
+
+        $sk = User::create([
+            'name' => 'Portal SK',
+            'email' => 'portal.sk@nearbi.com',
+            'password' => Hash::make('Shop@1234'),
+            'role' => 'shopkeeper',
+        ]);
+
+        $this->post('/shopkeeper/login', [
+            'email' => 'portal.sk@nearbi.com',
+            'password' => 'Shop@1234',
+        ])->assertRedirect('/shopkeeper');
+
+        $this->actingAs($sk)->post('/shopkeeper/shop', [
+            'name' => 'Portal Store',
+            'phone' => '+919800000011',
+            'address' => '100 Feet Road',
+            'city' => 'Bengaluru',
+            'latitude' => 12.9716,
+            'longitude' => 77.5946,
+            'supports_ordering' => 1,
+        ])->assertRedirect();
+
+        $shop = $sk->shop()->firstOrFail();
+        $shop->update(['is_verified' => true, 'is_active' => true, 'verification_status' => 'approved']);
+        $sk->refresh();
+
+        $cat = Category::create(['name' => 'Snacks', 'slug' => 'snacks']);
+        $product = Product::withoutSyncingToSearch(fn () => Product::create([
+            'category_id' => $cat->id,
+            'name' => 'Maggi Noodles',
+            'slug' => 'maggi-noodles',
+            'is_verified' => true,
+        ]));
+
+        $this->actingAs($sk)->post('/shopkeeper/listings', [
+            'product_id' => $product->id,
+            'price' => 56,
+            'discount_type' => 'none',
+            'discount_value' => 0,
+            'stock_quantity' => 20,
+        ])->assertRedirect();
+
+        $listing = ShopListing::where('shop_id', $shop->id)->firstOrFail();
+        $this->actingAs($sk)->patch("/shopkeeper/listings/{$listing->id}/confirm")->assertRedirect();
+        $this->actingAs($sk)->get('/shopkeeper/listings')->assertOk()->assertSee('Maggi Noodles');
+
+        $customer = User::create([
+            'name' => 'Cust',
+            'email' => 'c2@nearbi.com',
+            'password' => Hash::make('Pass1234'),
+            'role' => 'customer',
+        ]);
+        $order = Order::create([
+            'order_number' => 'NRB-SK001',
+            'customer_id' => $customer->id,
+            'shop_id' => $shop->id,
+            'status' => 'pending',
+            'type' => 'pickup',
+            'subtotal' => 56,
+            'total_amount' => 56,
+        ]);
+
+        $this->actingAs($sk)->get('/shopkeeper/orders')->assertOk()->assertSee('NRB-SK001');
+        $this->actingAs($sk)->patch("/shopkeeper/orders/{$order->id}/status", ['status' => 'confirmed'])->assertRedirect();
+        $this->assertEquals('confirmed', $order->fresh()->status);
+    }
+}
