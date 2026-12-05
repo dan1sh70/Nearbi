@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\Admin\AuthController;
 use App\Http\Controllers\Web\Admin\CategoryBrandController;
 use App\Http\Controllers\Web\Admin\DashboardController;
+use App\Http\Controllers\Web\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Web\Admin\ProductController;
 use App\Http\Controllers\Web\Admin\ShopController;
 use App\Http\Controllers\Web\Admin\UserController;
@@ -22,12 +23,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/search-insights', [DashboardController::class, 'searchInsights'])->name('search-insights');
 
         Route::get('/shops', [ShopController::class, 'index'])->name('shops.index');
+        Route::get('/shops/{shop}', [ShopController::class, 'show'])->name('shops.show');
         Route::patch('/shops/{shop}/approve', [ShopController::class, 'approve'])->name('shops.approve');
         Route::patch('/shops/{shop}/reject', [ShopController::class, 'reject'])->name('shops.reject');
         Route::patch('/shops/{shop}/toggle-active', [ShopController::class, 'toggleActive'])->name('shops.toggle-active');
 
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::patch('/products/{product}/verify', [ProductController::class, 'verify'])->name('products.verify');
         Route::post('/products/{source}/merge', [ProductController::class, 'merge'])->name('products.merge');
         Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
@@ -40,5 +43,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+        Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
     });
 });
