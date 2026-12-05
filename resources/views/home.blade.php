@@ -128,31 +128,13 @@
 
                     <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
                         @forelse ($deals as $deal)
-                            <a href="{{ route('web.product', $deal->product) }}"
-                               class="border border-fk-border/80 rounded-[4px] p-4 flex flex-col items-center text-center hover:shadow-md hover:-translate-y-0.5 transition bg-white">
-                                @if ($deal->discount_label)
-                                    <span class="self-start px-2 py-0.5 rounded-[2px] bg-fk-green text-white text-[10px] font-bold uppercase mb-2">
-                                        {{ $deal->discount_label }}
-                                    </span>
-                                @endif
-                                <div class="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center mb-3 overflow-hidden">
-                                    @if ($deal->product?->images[0] ?? null)
-                                        <img src="{{ $deal->product->images[0] }}" alt="{{ $deal->product->name }}" class="max-h-full max-w-full object-contain hover:scale-105 transition">
-                                    @else
-                                        <i data-lucide="package" class="w-12 h-12 text-slate-300"></i>
-                                    @endif
-                                </div>
-                                <div class="text-sm font-medium text-fk-ink line-clamp-1">
-                                    {{ $deal->product?->name }} {{ $deal->product?->unit }}
-                                </div>
-                                <div class="mt-1 flex items-baseline justify-center gap-1.5 tabular-nums">
-                                    <span class="text-sm font-bold text-fk-ink">₹{{ number_format($deal->discounted_price, 0) }}</span>
-                                    @if ($deal->discounted_price < $deal->price)
-                                        <span class="text-xs text-fk-muted line-through">₹{{ number_format($deal->price, 0) }}</span>
-                                    @endif
-                                </div>
-                                <div class="text-xs text-fk-muted mt-1 truncate w-full">{{ $deal->shop?->name }}</div>
-                            </a>
+                            <x-product-card
+                                :product="$deal->product"
+                                :price="$deal->discounted_price"
+                                :mrp="$deal->price"
+                                :discount-label="$deal->discount_label"
+                                :shop-name="$deal->shop?->name"
+                            />
                         @empty
                             <div class="col-span-4 py-6 text-center text-sm text-fk-muted">No active deals yet.</div>
                         @endforelse
