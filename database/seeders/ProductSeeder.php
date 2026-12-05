@@ -95,9 +95,63 @@ class ProductSeeder extends Seeder
             ['Pedigree Adult Chicken & Veg', '1.2kg', 'pet-food', 'pedigree', '8906002010014', ['dog food', 'pet'], 'Complete nutrition dry dog food.'],
         ];
 
-        Product::withoutSyncingToSearch(function () use ($products, $categories, $brands) {
+        $imageByKeyword = [
+            'Butter' => 'https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?auto=format&fit=crop&w=500&q=80',
+            'Milk' => 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=500&q=80',
+            'Cheese' => 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=500&q=80',
+            'Curd' => 'https://images.unsplash.com/photo-1571212515416-fef01fc43637?auto=format&fit=crop&w=500&q=80',
+            'Paneer' => 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=500&q=80',
+            'Atta' => 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=500&q=80',
+            'Dal' => 'https://images.unsplash.com/photo-1585996746421-c11c72b886b6?auto=format&fit=crop&w=500&q=80',
+            'Salt' => 'https://images.unsplash.com/photo-1518110925495-5fe2fda0442c?auto=format&fit=crop&w=500&q=80',
+            'Ghee' => 'https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=500&q=80',
+            'Oil' => 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=500&q=80',
+            'Biscuits' => 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=500&q=80',
+            'Good Day' => 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=500&q=80',
+            'Noodles' => 'https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=500&q=80',
+            'Bhujia' => 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=500&q=80',
+            'Tablets' => 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=500&q=80',
+            'Crocin' => 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=500&q=80',
+            'Spray' => 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=500&q=80',
+            'Syrup' => 'https://images.unsplash.com/photo-1607619056574-7b8d3ee536b2?auto=format&fit=crop&w=500&q=80',
+            'Antiseptic' => 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=500&q=80',
+            'Bandages' => 'https://images.unsplash.com/photo-1583947581924-860bda6a26df?auto=format&fit=crop&w=500&q=80',
+            'Becozym' => 'https://images.unsplash.com/photo-1550572017-edd951aa8f72?auto=format&fit=crop&w=500&q=80',
+            'Chyawanprash' => 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=500&q=80',
+            'Cable' => 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=500&q=80',
+            'Charger' => 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=500&q=80',
+            'Earphones' => 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=500&q=80',
+            'Airdopes' => 'https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?auto=format&fit=crop&w=500&q=80',
+            'Power Bank' => 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=500&q=80',
+            'Batteries' => 'https://images.unsplash.com/photo-1619641805634-b867f535071c?auto=format&fit=crop&w=500&q=80',
+            'Bulb' => 'https://images.unsplash.com/photo-1550985616-10810253b84d?auto=format&fit=crop&w=500&q=80',
+            'Toothpaste' => 'https://images.unsplash.com/photo-1559599189-fe84dea4eb79?auto=format&fit=crop&w=500&q=80',
+            'Toothbrush' => 'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=500&q=80',
+            'Soap' => 'https://images.unsplash.com/photo-1600857062241-98e5dba7f214?auto=format&fit=crop&w=500&q=80',
+            'Hair Oil' => 'https://images.unsplash.com/photo-1526947425960-945c6e72858f?auto=format&fit=crop&w=500&q=80',
+            'Tea' => 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=500&q=80',
+            'Coffee' => 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=500&q=80',
+            'Coca-Cola' => 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=500&q=80',
+            'Detergent' => 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=500&q=80',
+            'Cleaner' => 'https://images.unsplash.com/photo-1585421514738-01798e348b17?auto=format&fit=crop&w=500&q=80',
+            'Notebook' => 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?auto=format&fit=crop&w=500&q=80',
+            'Pen' => 'https://images.unsplash.com/photo-1585336261022-680e295ce3fe?auto=format&fit=crop&w=500&q=80',
+            'Diapers' => 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=500&q=80',
+            'Wipes' => 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=500&q=80',
+            'Pedigree' => 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=500&q=80',
+        ];
+
+        Product::withoutSyncingToSearch(function () use ($products, $categories, $brands, $imageByKeyword) {
             foreach ($products as [$name, $unit, $catSlug, $brandSlug, $barcode, $tags, $desc]) {
                 $fullSlug = Str::slug("{$name}-{$unit}");
+                $img = 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=500&q=80';
+                foreach ($imageByKeyword as $keyword => $url) {
+                    if (stripos($name, $keyword) !== false) {
+                        $img = $url;
+                        break;
+                    }
+                }
+
                 Product::updateOrCreate(
                     ['slug' => $fullSlug],
                     [
@@ -108,7 +162,7 @@ class ProductSeeder extends Seeder
                         'barcode' => $barcode,
                         'tags' => $tags,
                         'description' => $desc,
-                        'images' => ["https://placehold.co/400x400?text=" . urlencode($name)],
+                        'images' => [$img],
                         'is_active' => true,
                         'is_verified' => true,
                     ]
