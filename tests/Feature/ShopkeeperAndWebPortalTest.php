@@ -18,7 +18,10 @@ class ShopkeeperAndWebPortalTest extends TestCase
 
     public function test_web_landing_page_and_admin_orders_and_edits(): void
     {
-        $this->get('/')->assertOk()->assertSee('Live Shop Map')->assertSee('nearbi-map');
+        $this->get('/')->assertOk()->assertSee('Find Anything. Compare Everything. Shop Locally.');
+        $this->get('/search?q=Amul')->assertOk()->assertSee('nearbi-map');
+        $this->get('/my-orders')->assertOk()->assertSee('My pickups');
+        $this->get('/profile')->assertOk()->assertSee('Account settings');
 
         $admin = User::create([
             'name' => 'Admin',
@@ -88,6 +91,10 @@ class ShopkeeperAndWebPortalTest extends TestCase
             'unit' => '1L',
         ])->assertRedirect();
         $this->assertEquals('Fresh Toned Milk', $product->fresh()->name);
+
+        // Customer Web product detail & shop detail with Leaflet maps
+        $this->get("/products/{$product->id}")->assertOk()->assertSee('Fresh Toned Milk')->assertSee('product-mini-map');
+        $this->get("/shops/{$shop->id}")->assertOk()->assertSee('Test Mart')->assertSee('shop-detail-map');
 
         // Admin Web delete deletable user
         $extra = User::create([
