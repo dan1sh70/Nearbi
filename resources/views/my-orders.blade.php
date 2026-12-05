@@ -30,6 +30,28 @@
             </div>
         </div>
 
+        <!-- Skeleton loading while fetching orders -->
+        <div x-show="loading" class="flex flex-col gap-5" aria-busy="true">
+            <template x-for="n in [1, 2]" :key="n">
+                <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 p-6 flex flex-col gap-4 animate-pulse">
+                    <div class="flex items-center justify-between pb-4 border-b border-light-surface-container">
+                        <div class="flex gap-3">
+                            <div class="h-6 w-28 rounded-full bg-light-surface-container-high"></div>
+                            <div class="h-6 w-24 rounded-full bg-light-surface-container"></div>
+                        </div>
+                        <div class="h-5 w-16 rounded-full bg-light-surface-container-high"></div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div class="flex flex-col gap-2">
+                            <div class="h-4 w-44 rounded-full bg-light-surface-container-high"></div>
+                            <div class="h-3 w-64 rounded-full bg-light-surface-container"></div>
+                        </div>
+                        <div class="h-8 w-28 rounded-full bg-light-surface-container-high"></div>
+                    </div>
+                </div>
+            </template>
+        </div>
+
         <!-- Sign-in prompt if not authenticated -->
         <div x-show="!loading && !loggedIn" class="max-w-md mx-auto w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 p-8 flex flex-col gap-4">
             <h2 class="font-headline text-xl font-bold text-light-on-surface">Sign in to view your orders</h2>
