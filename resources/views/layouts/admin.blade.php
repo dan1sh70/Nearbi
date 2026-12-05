@@ -12,9 +12,12 @@
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex">
     <aside class="w-64 bg-slate-900 text-slate-100 flex-shrink-0 flex flex-col">
-        <div class="p-6 border-b border-slate-800">
-            <a href="{{ route('admin.dashboard') }}" class="text-xl font-bold tracking-tight text-emerald-400">Nearbi Admin</a>
-            <p class="text-xs text-slate-400 mt-1">Hyperlocal Marketplace</p>
+        <div class="p-6 border-b border-slate-800 flex items-center gap-3">
+            <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-8 h-9 object-contain">
+            <div>
+                <a href="{{ route('admin.dashboard') }}" class="text-xl font-bold tracking-tight text-emerald-400">Nearbi Admin</a>
+                <p class="text-xs text-slate-400 mt-0.5">Hyperlocal Marketplace</p>
+            </div>
         </div>
 
         <nav class="flex-1 p-4 space-y-1 text-sm">
