@@ -2,131 +2,208 @@
 
 @section('title', 'Nearbi — Find Anything. Compare Everything. Shop Locally.')
 
-@section('header_search')
-    <div class="flex-1"></div>
-@endsection
-
 @section('content')
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-8 py-10 flex flex-col gap-12">
+    <main class="flex-1 w-full pb-12">
 
-        <!-- Hero Search Section -->
-        <section aria-label="Discover nearby items" class="flex flex-col items-center text-center gap-6 py-4 max-w-3xl mx-auto w-full">
-            <div class="flex flex-col gap-3">
-                <h1 class="font-display text-3xl sm:text-[44px] sm:leading-[52px] font-bold tracking-tight text-light-on-surface">
-                    Find Anything. Compare Everything. Shop Locally.
-                </h1>
-                <p class="text-base text-light-on-surface-variant max-w-2xl mx-auto">
-                    See which nearby shops have it in stock right now, compare local prices in ₹, and walk over in minutes.
-                </p>
-            </div>
+        <!-- Amazon / Flipkart Inspired Hero Banner + Overlapping 4-Column Feature Cards -->
+        <section class="bg-gradient-to-b from-[#004AC6] via-[#2563EB] to-[#F1F3F6] pt-8 pb-6">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6">
+                <!-- Hero Banner -->
+                <div class="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#004AC6] text-white p-6 sm:p-10 shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-6">
+                    <div class="lg:col-span-8 space-y-3">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-bold uppercase tracking-wide">
+                            ⚡ Hyperlocal Live Inventory
+                        </span>
+                        <h1 class="font-display text-2xl sm:text-4xl font-bold leading-tight">
+                            Find Anything. Compare Everything. Shop Locally.
+                        </h1>
+                        <p class="text-sm sm:text-base text-slate-200 max-w-2xl">
+                            Compare live prices across verified neighbourhood stores around you, check real-time stock, and get instant walking directions.
+                        </p>
+                        <div class="pt-2 flex flex-wrap gap-3">
+                            <a href="{{ route('web.search', ['q' => 'Amul Butter']) }}"
+                               class="px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 text-sm font-bold transition">
+                                Explore Nearby Deals →
+                            </a>
+                            <a href="{{ route('web.search', ['q' => 'Paracetamol']) }}"
+                               class="px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/20 transition">
+                                Search Pharmacy &amp; Essentials
+                            </a>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-4 hidden lg:grid grid-cols-2 gap-3 text-xs">
+                        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
+                            <div class="text-2xl font-bold text-amber-300">{{ $shops->count() }}+</div>
+                            <div class="text-slate-200 mt-1">Verified Local Shops</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
+                            <div class="text-2xl font-bold text-emerald-300">Live</div>
+                            <div class="text-slate-200 mt-1">Shelf Stock &amp; Hours</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
+                            <div class="text-2xl font-bold text-white">5 km</div>
+                            <div class="text-slate-200 mt-1">Default Radius</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15">
+                            <div class="text-2xl font-bold text-rose-300">Best ₹</div>
+                            <div class="text-slate-200 mt-1">Instant Price Compare</div>
+                        </div>
+                    </div>
+                </div>
 
-            <form action="{{ route('web.search') }}" method="GET" role="search"
-                  class="flex items-center w-full rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-sm focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 pl-5 pr-2 py-2 gap-3 transition">
-                <i data-lucide="search" class="w-5 h-5 text-light-on-surface-variant shrink-0"></i>
-                <input type="search" name="q" required aria-label="Search for any item near you"
-                       placeholder="Search butter, paracetamol, USB-C cables, noodles, or essentials…"
-                       class="w-full border-0 bg-transparent py-1 text-base text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0 focus:outline-none">
-                <button type="submit"
-                        class="shrink-0 whitespace-nowrap inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container text-sm font-semibold transition">
-                    Search nearby
-                </button>
-            </form>
-
-            <!-- Quick Popular Pills -->
-            <div class="flex items-center justify-center gap-2 flex-wrap">
-                <span class="text-xs text-light-on-surface-variant">Popular:</span>
-                @foreach (['Amul Butter', 'Paracetamol', 'USB-C Cable', 'Maggi', 'Tata Tea'] as $pill)
-                    <a href="{{ route('web.search', ['q' => $pill]) }}"
-                       class="px-3 py-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/80 text-xs font-semibold text-light-on-surface hover:border-light-primary hover:text-light-primary transition">
-                        {{ $pill }}
-                    </a>
-                @endforeach
+                <!-- 4-Column Amazon-Style Category Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    @foreach ($categories->take(4) as $cat)
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-3 hover:shadow-md transition">
+                            <div>
+                                <h2 class="font-title text-base font-bold text-slate-900">{{ $cat->name }}</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Available at shops near you</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                @foreach ($cat->children->take(4) as $child)
+                                    <a href="{{ route('web.search', ['q' => Str::before($child->name, ' '), 'category_id' => $child->id]) }}"
+                                       class="p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-light-primary font-medium truncate border border-slate-100">
+                                        {{ $child->name }}
+                                    </a>
+                                @endforeach
+                            </div>
+                            <a href="{{ route('web.search', ['q' => Str::before($cat->name, ' '), 'category_id' => $cat->id]) }}"
+                               class="text-xs font-semibold text-light-primary hover:underline">
+                                Shop {{ Str::before($cat->name, ' &') }} →
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </section>
 
-        <!-- Best Local Deals Today -->
-        <section aria-label="Best local deals near you" class="flex flex-col gap-6">
-            <div class="flex items-center justify-between gap-4">
-                <div>
-                    <h2 class="font-headline text-2xl font-bold text-light-on-surface">Best local deals today</h2>
-                    <p class="text-sm text-light-on-surface-variant">In-stock items with active shop discounts nearby.</p>
-                </div>
-                <a href="{{ route('web.search', ['q' => 'Amul Butter']) }}"
-                   class="inline-flex items-center gap-1 text-sm font-semibold text-light-primary hover:underline shrink-0">
-                    <span>Explore on map</span>
-                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                </a>
-            </div>
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 space-y-8 mt-4">
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                @forelse ($deals as $deal)
-                    <a href="{{ route('web.product', $deal->product) }}"
-                       class="group flex flex-col rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/60 overflow-hidden hover:border-light-primary transition h-full">
-                        <div class="aspect-[4/3] bg-light-surface-container-low overflow-hidden relative flex items-center justify-center">
-                            @if ($deal->product?->images[0] ?? null)
-                                <img src="{{ $deal->product->images[0] }}" alt="{{ $deal->product->name }}" class="w-full h-full object-cover">
-                            @else
-                                <i data-lucide="package" class="w-12 h-12 text-light-outline"></i>
-                            @endif
-                            @if ($deal->discount_label)
-                                <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-deal text-on-deal text-xs font-semibold">
-                                    {{ $deal->discount_label }}
-                                </span>
-                            @endif
-                        </div>
-                        <div class="p-5 flex flex-col gap-2 flex-1 justify-between">
+            <!-- Flipkart / Amazon Style "Today's Top Local Deals" Strip -->
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <div class="flex items-center justify-between gap-4 mb-5 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-3">
+                        <h2 class="font-headline text-xl font-bold text-slate-900">Today's Top Local Deals</h2>
+                        <span class="px-2.5 py-0.5 rounded-full bg-deal-container text-on-deal-container text-xs font-bold">Live Discounts</span>
+                    </div>
+                    <a href="{{ route('web.search', ['q' => 'Amul', 'sort' => 'price']) }}" class="text-xs font-semibold text-light-primary hover:underline">
+                        View all deals →
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    @forelse ($deals as $deal)
+                        <a href="{{ route('web.product', $deal->product) }}"
+                           class="group rounded-xl border border-slate-200 hover:border-light-primary p-4 flex flex-col justify-between gap-3 transition bg-white">
                             <div>
-                                <h3 class="font-title text-base font-semibold text-light-on-surface group-hover:text-light-primary transition">
-                                    {{ $deal->product?->name }} {{ $deal->product?->unit ? "({$deal->product->unit})" : '' }}
-                                </h3>
-                                <p class="text-xs text-light-on-surface-variant mt-0.5">{{ $deal->shop?->name }} · {{ $deal->shop?->city }}</p>
-                            </div>
-                            <div class="flex items-baseline justify-between pt-3 border-t border-light-surface-container tabular-nums">
-                                <div class="flex items-baseline gap-2">
-                                    <span class="font-title text-lg font-bold text-light-on-surface">₹{{ number_format($deal->discounted_price, 0) }}</span>
-                                    @if ($deal->discounted_price < $deal->price)
-                                        <span class="text-xs text-light-on-surface-variant line-through">₹{{ number_format($deal->price, 0) }}</span>
+                                <div class="aspect-[4/3] rounded-lg bg-slate-50 overflow-hidden relative flex items-center justify-center mb-3">
+                                    @if ($deal->product?->images[0] ?? null)
+                                        <img src="{{ $deal->product->images[0] }}" alt="{{ $deal->product->name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
+                                    @else
+                                        <i data-lucide="package" class="w-10 h-10 text-slate-400"></i>
+                                    @endif
+                                    @if ($deal->discount_label)
+                                        <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded bg-deal text-white text-[11px] font-bold">
+                                            {{ $deal->discount_label }}
+                                        </span>
                                     @endif
                                 </div>
-                                <span class="text-xs font-semibold text-in-stock">{{ ucfirst(str_replace('_', ' ', $deal->stock_status)) }}</span>
+                                <div class="text-[11px] text-slate-500 font-medium">{{ $deal->product?->brand?->name ?? 'Local' }}</div>
+                                <h3 class="font-title text-sm font-semibold text-slate-900 group-hover:text-light-primary line-clamp-2">
+                                    {{ $deal->product?->name }} {{ $deal->product?->unit ? "({$deal->product->unit})" : '' }}
+                                </h3>
+                                <div class="text-xs text-slate-500 mt-1 truncate">{{ $deal->shop?->name }}</div>
                             </div>
-                        </div>
-                    </a>
-                @empty
-                    <div class="col-span-3 p-8 text-center rounded-lg bg-light-surface-container-lowest border border-light-outline-variant text-sm text-light-on-surface-variant">
-                        No active deals seeded yet. Run <code>php artisan migrate --seed</code> to populate sample stores.
+
+                            <div class="pt-2 border-t border-slate-100 flex items-baseline justify-between tabular-nums">
+                                <div class="flex items-baseline gap-1.5">
+                                    <span class="text-lg font-extrabold text-slate-900">₹{{ number_format($deal->discounted_price, 0) }}</span>
+                                    @if ($deal->discounted_price < $deal->price)
+                                        <span class="text-xs text-slate-400 line-through">₹{{ number_format($deal->price, 0) }}</span>
+                                    @endif
+                                </div>
+                                <span class="text-[11px] font-semibold text-in-stock">In stock</span>
+                            </div>
+                        </a>
+                    @empty
+                        <div class="col-span-4 text-center py-6 text-sm text-slate-500">No deals available yet.</div>
+                    @endforelse
+                </div>
+            </section>
+
+            <!-- Amazon / Flipkart Style Popular Products Grid -->
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <div class="flex items-center justify-between gap-4 mb-5 border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="font-headline text-xl font-bold text-slate-900">Popular Products Near You</h2>
+                        <p class="text-xs text-slate-500">Compare prices across multiple neighbourhood shops</p>
                     </div>
-                @endforelse
-            </div>
-        </section>
-
-        <!-- Popular Neighbourhood Shops -->
-        <section aria-label="Popular shops nearby" class="flex flex-col gap-6">
-            <div>
-                <h2 class="font-headline text-2xl font-bold text-light-on-surface">Popular neighbourhood shops</h2>
-                <p class="text-sm text-light-on-surface-variant">Verified local stores with live shelf inventory.</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                @foreach ($shops as $shop)
-                    <a href="{{ route('web.shop', $shop) }}"
-                       class="group p-5 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/60 hover:border-light-primary flex flex-col gap-3 justify-between transition h-full">
-                        <div class="flex flex-col gap-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <h3 class="font-title text-base font-semibold text-light-on-surface group-hover:text-light-primary transition">{{ $shop->name }}</h3>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 {{ $shop->is_open_now ? 'bg-in-stock-container text-on-in-stock-container' : 'bg-out-of-stock-container text-on-out-of-stock-container' }}">
-                                    {{ $shop->is_open_now ? 'Open now' : 'Closed' }}
-                                </span>
-                            </div>
-                            <p class="text-xs text-light-on-surface-variant">{{ $shop->address }}, {{ $shop->city }}</p>
-                        </div>
-                        <div class="flex items-center justify-between text-xs text-light-on-surface-variant tabular-nums pt-3 border-t border-light-surface-container">
-                            <span>{{ $shop->phone }}</span>
-                            <span class="text-light-primary font-semibold">{{ $shop->listings_count }} items stocked →</span>
-                        </div>
+                    <a href="{{ route('web.search', ['q' => 'Amul Butter']) }}" class="text-xs font-semibold text-light-primary hover:underline">
+                        Open Shop Map →
                     </a>
-                @endforeach
-            </div>
-        </section>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                    @foreach ($products as $prod)
+                        <div class="rounded-xl border border-slate-200 hover:border-light-primary p-4 flex flex-col justify-between gap-3 transition bg-white">
+                            <a href="{{ route('web.product', $prod) }}" class="block">
+                                <div class="aspect-square rounded-lg bg-slate-50 overflow-hidden flex items-center justify-center mb-3">
+                                    @if ($prod->images[0] ?? null)
+                                        <img src="{{ $prod->images[0] }}" alt="{{ $prod->name }}" class="w-full h-full object-cover">
+                                    @else
+                                        <i data-lucide="shopping-bag" class="w-10 h-10 text-slate-400"></i>
+                                    @endif
+                                </div>
+                                <div class="text-[11px] text-light-primary font-semibold">{{ $prod->brand?->name ?? $prod->category?->name }}</div>
+                                <h3 class="font-title text-sm font-semibold text-slate-900 line-clamp-2 mt-0.5">
+                                    {{ $prod->name }} {{ $prod->unit ? "({$prod->unit})" : '' }}
+                                </h3>
+                            </a>
+                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <div class="tabular-nums">
+                                    <div class="text-base font-extrabold text-slate-900">₹{{ number_format((float) $prod->listings_min_discounted_price, 0) }}</div>
+                                    <div class="text-[11px] text-slate-500">{{ $prod->listings_count }} {{ Str::plural('shop', $prod->listings_count) }}</div>
+                                </div>
+                                <a href="{{ route('web.product', $prod) }}"
+                                   class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-bold">
+                                    Compare
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+
+            <!-- Verified Neighbourhood Shops Strip -->
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <div class="flex items-center justify-between gap-4 mb-5 border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="font-headline text-xl font-bold text-slate-900">Verified Neighbourhood Stores</h2>
+                        <p class="text-xs text-slate-500">Browse live shelf stock directly from local stores</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    @foreach ($shops as $shop)
+                        <a href="{{ route('web.shop', $shop) }}"
+                           class="p-4 rounded-xl border border-slate-200 hover:border-light-primary bg-slate-50/50 hover:bg-white flex flex-col justify-between gap-3 transition">
+                            <div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="font-title text-base font-bold text-slate-900">{{ $shop->name }}</h3>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $shop->is_open_now ? 'bg-in-stock-container text-on-in-stock-container' : 'bg-out-of-stock-container text-on-out-of-stock-container' }}">
+                                        {{ $shop->is_open_now ? 'Open now' : 'Closed' }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">{{ $shop->address }}, {{ $shop->city }}</p>
+                            </div>
+                            <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-200/60">
+                                <span class="text-slate-600 font-medium">{{ $shop->phone }}</span>
+                                <span class="font-bold text-light-primary">{{ $shop->listings_count }} items stocked →</span>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        </div>
     </main>
 @endsection
