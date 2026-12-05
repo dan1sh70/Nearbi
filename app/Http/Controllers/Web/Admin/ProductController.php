@@ -69,6 +69,23 @@ class ProductController extends Controller
         return back()->with('success', "Product \"{$product->name}\" added.");
     }
 
+    public function update(Request $request, Product $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'name' => ['required', 'string', 'max:200'],
+            'unit' => ['nullable', 'string', 'max:50'],
+            'barcode' => ['nullable', 'string', 'max:100', 'unique:products,barcode,' . $product->id],
+        ]);
+
+        Product::withoutSyncingToSearch(fn () => $product->update($data));
+        Cache::increment('nearbi_search_version');
+        SyncProductToSearch::dispatch($product->id);
+
+        return back()->with('success', "Product \"{$product->name}\" updated.");
+    }
+
     public function verify(Product $product): RedirectResponse
     {
         Product::withoutSyncingToSearch(fn () => $product->update(['is_verified' => true]));
