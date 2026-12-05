@@ -3,6 +3,7 @@
 @section('title', 'Inventory & Barcode Scanner — Nearbi Seller Hub')
 
 @section('content')
+    <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
     <div class="max-w-6xl mx-auto space-y-6">
         <div class="bg-white border border-[#E0E0E0] rounded-[4px] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -62,17 +63,17 @@
                 </div>
 
                 <!-- Camera Preview with Red -> Green Barcode Target Rectangle -->
-                <div x-show="cameraOpen" style="display: none;" class="rounded-[4px] overflow-hidden border border-[#E0E0E0] bg-black max-w-md relative">
-                    <video x-ref="video" class="w-full h-56 object-cover" autoplay playsinline muted></video>
-                    <div class="absolute inset-0 bottom-7 flex items-center justify-center pointer-events-none">
+                <div x-show="cameraOpen" style="display: none;" class="rounded-[4px] overflow-hidden border border-[#E0E0E0] bg-black max-w-lg relative">
+                    <video x-ref="video" class="w-full h-72 object-cover" autoplay playsinline muted></video>
+                    <div class="absolute inset-0 bottom-8 flex items-center justify-center pointer-events-none">
                         <div id="barcode-scan-frame"
                              :class="scanSuccess ? 'border-[#388E3C] bg-[#388E3C]/15' : 'border-red-500 bg-red-500/5'"
-                             class="w-64 h-28 border-2 rounded-[4px] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] transition-colors duration-200 flex items-center justify-center relative">
+                             class="w-[82%] max-w-[320px] h-36 border-2 rounded-[4px] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] transition-colors duration-200 flex items-center justify-center relative">
                             <div :class="scanSuccess ? 'bg-[#388E3C]' : 'bg-red-500/80'"
-                                 class="w-56 h-0.5 transition-colors duration-200"></div>
+                                 class="w-[90%] h-0.5 transition-colors duration-200"></div>
                         </div>
                     </div>
-                    <div class="relative z-10 p-2 bg-black/80 text-white text-[11px] text-center font-medium"
+                    <div class="relative z-10 p-2 bg-black/85 text-white text-[11px] text-center font-medium"
                          :class="scanSuccess ? 'text-emerald-300 font-bold' : 'text-white'"
                          x-text="cameraStatus"></div>
                 </div>
@@ -328,6 +329,7 @@
                 scanSuccess: false,
                 cameraStatus: 'Place barcode inside the red rectangle',
                 stream: null,
+                codeReader: null,
                 product: {
                     product_id: null,
                     barcode: '',
@@ -390,23 +392,41 @@
                     try {
                         this.scanSuccess = false;
                         this.cameraStatus = 'Place barcode inside the red rectangle';
-                        this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                        this.stream = await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+                        });
                         this.$refs.video.srcObject = this.stream;
+                        await this.$refs.video.play();
                         this.cameraOpen = true;
-                        if ('BarcodeDetector' in window) {
-                            const detector = new window.BarcodeDetector();
+
+                        const onDetected = (rawCode) => {
+                            if (!this.cameraOpen || this.scanSuccess || !rawCode) return;
+                            this.barcode = rawCode;
+                            this.scanSuccess = true;
+                            this.cameraStatus = 'Scan complete ✓ ' + this.barcode;
+                            setTimeout(() => {
+                                this.stopCamera();
+                                this.lookup();
+                            }, 650);
+                        };
+
+                        if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                            this.codeReader = new window.ZXing.BrowserMultiFormatReader();
+                            this.codeReader.decodeFromStream(this.stream, this.$refs.video, (result) => {
+                                if (result && result.getText) {
+                                    onDetected(result.getText());
+                                }
+                            });
+                        } else if ('BarcodeDetector' in window) {
+                            const detector = new window.BarcodeDetector({
+                                formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
+                            });
                             const scanLoop = async () => {
                                 if (!this.cameraOpen || this.scanSuccess) return;
                                 try {
                                     const codes = await detector.detect(this.$refs.video);
                                     if (codes.length > 0) {
-                                        this.barcode = codes[0].rawValue;
-                                        this.scanSuccess = true;
-                                        this.cameraStatus = 'Scan complete ✓ ' + this.barcode;
-                                        setTimeout(() => {
-                                            this.stopCamera();
-                                            this.lookup();
-                                        }, 650);
+                                        onDetected(codes[0].rawValue);
                                         return;
                                     }
                                 } catch (_) {}
@@ -422,6 +442,10 @@
                 },
                 stopCamera() {
                     this.cameraOpen = false;
+                    if (this.codeReader) {
+                        try { this.codeReader.reset(); } catch (_) {}
+                        this.codeReader = null;
+                    }
                     if (this.stream) {
                         this.stream.getTracks().forEach((t) => t.stop());
                         this.stream = null;
