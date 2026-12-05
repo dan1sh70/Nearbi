@@ -69,6 +69,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 Route::prefix('shopkeeper')->name('shopkeeper.')->group(function () {
     Route::get('/login', [PortalController::class, 'showLogin'])->name('login');
     Route::post('/login', [PortalController::class, 'login'])->name('login.submit');
+    Route::get('/register', [PortalController::class, 'showRegister'])->name('register');
+    Route::post('/register', [PortalController::class, 'register'])->name('register.submit');
 
     Route::middleware(['auth', 'role:shopkeeper'])->group(function () {
         Route::post('/logout', [PortalController::class, 'logout'])->name('logout');

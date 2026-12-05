@@ -262,4 +262,41 @@ class ShopkeeperAndWebPortalTest extends TestCase
             ->assertSee('12.9784')
             ->assertSee('77.6408');
     }
+
+    public function test_shopkeeper_login_shows_creds_and_registration_creates_pending_shop(): void
+    {
+        $this->get('/shopkeeper/login')
+            ->assertOk()
+            ->assertSee('sharma.store@nearbi.com')
+            ->assertSee('Shop@1234')
+            ->assertSee('/shopkeeper/register');
+
+        $this->get('/shopkeeper/register')
+            ->assertOk()
+            ->assertSee('Register Your Store on Nearbi');
+
+        $this->post('/shopkeeper/register', [
+            'name' => 'Vikram Patel',
+            'email' => 'vikram.shop@nearbi.com',
+            'phone' => '+91 98111 22233',
+            'password' => 'Seller@123',
+            'password_confirmation' => 'Seller@123',
+            'shop_name' => 'Vikram Supermart',
+            'city' => 'Bengaluru',
+            'address' => '12 MG Road',
+            'latitude' => 12.975,
+            'longitude' => 77.605,
+        ])->assertRedirect('/shopkeeper');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'vikram.shop@nearbi.com',
+            'role' => 'shopkeeper',
+        ]);
+
+        $this->assertDatabaseHas('shops', [
+            'name' => 'Vikram Supermart',
+            'verification_status' => 'pending',
+            'is_verified' => false,
+        ]);
+    }
 }

@@ -8,12 +8,14 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Models\ShopListing;
+use App\Models\User;
 use App\Services\OrderService;
 use App\Services\UploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -51,6 +53,61 @@ class PortalController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('shopkeeper.dashboard'));
+    }
+
+    public function showRegister(): View|RedirectResponse
+    {
+        if (Auth::check() && Auth::user()->isShopkeeper()) {
+            return redirect()->route('shopkeeper.dashboard');
+        }
+
+        return view('shopkeeper.register');
+    }
+
+    public function register(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'phone' => ['required', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'shop_name' => ['required', 'string', 'max:150'],
+            'city' => ['required', 'string', 'max:100'],
+            'address' => ['required', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+        ]);
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'password' => Hash::make($data['password']),
+            'role' => 'shopkeeper',
+            'is_active' => true,
+        ]);
+
+        Shop::create([
+            'user_id' => $user->id,
+            'name' => $data['shop_name'],
+            'slug' => Str::slug($data['shop_name']) . '-' . Str::lower(Str::random(4)),
+            'phone' => $data['phone'],
+            'address' => $data['address'],
+            'city' => $data['city'],
+            'latitude' => (float) ($data['latitude'] ?? config('nearbi.seed.center_lat', 12.9716)),
+            'longitude' => (float) ($data['longitude'] ?? config('nearbi.seed.center_lng', 77.5946)),
+            'is_verified' => false,
+            'is_active' => true,
+            'verification_status' => 'pending',
+            'supports_ordering' => true,
+        ]);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()
+            ->route('shopkeeper.dashboard')
+            ->with('status', 'Seller account created! Your shop is pending admin verification.');
     }
 
     public function logout(Request $request): RedirectResponse
