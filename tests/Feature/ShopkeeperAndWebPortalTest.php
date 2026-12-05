@@ -18,7 +18,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
 
     public function test_web_landing_page_and_admin_orders_and_edits(): void
     {
-        $this->get('/')->assertOk()->assertSee('Find Anything. Compare Everything. Shop Locally.');
+        $this->get('/')->assertOk()->assertSee('Top Deals Nearby')->assertSee('Popular Products Near You');
         $this->get('/search?q=Amul')->assertOk()->assertSee('nearbi-map');
         $this->get('/my-orders')->assertOk()->assertSee('My pickups');
         $this->get('/profile')->assertOk()->assertSee('Account settings');
