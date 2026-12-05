@@ -1,0 +1,126 @@
+@extends('layouts.admin')
+
+@section('title', 'Product Catalogue — Nearbi Admin')
+
+@section('content')
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Product Catalogue</h1>
+            <p class="text-sm text-slate-500">Verify shopkeeper proposals, add products, or merge duplicates</p>
+        </div>
+
+        <form method="GET" action="{{ route('admin.products.index') }}" class="flex gap-2">
+            <input type="text" name="q" value="{{ request('q') }}" placeholder="Search products..."
+                   class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+            <select name="verified" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+                <option value="">All Status</option>
+                <option value="0" @selected(request('verified') === '0')>Unverified</option>
+                <option value="1" @selected(request('verified') === '1')>Verified</option>
+            </select>
+            <button type="submit" class="px-3 py-1.5 text-sm bg-slate-900 text-white rounded-lg">Filter</button>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 mb-6" x-data="{ open: false }">
+        <button type="button" @click="open = !open" class="text-sm font-semibold text-emerald-700 hover:underline">
+            + Add New Catalogue Product
+        </button>
+        <form x-show="open" method="POST" action="{{ route('admin.products.store') }}" class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+            @csrf
+            <input type="text" name="name" placeholder="Product Name" required class="px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            <input type="text" name="unit" placeholder="Unit (e.g. 500g, 1L)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            <input type="text" name="barcode" placeholder="Barcode (optional)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            <select name="category_id" required class="px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                <option value="">Select Category</option>
+                @foreach ($categories as $cat)
+                    <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                @endforeach
+            </select>
+            <select name="brand_id" class="px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                <option value="">Select Brand (optional)</option>
+                @foreach ($brands as $brand)
+                    <option value="{{ $brand->id }}">{{ $brand->name }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Save Product</button>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
+                <tr>
+                    <th class="px-4 py-3">Product</th>
+                    <th class="px-4 py-3">Category / Brand</th>
+                    <th class="px-4 py-3">Barcode</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($products as $product)
+                    <tr x-data="{ merging: false }">
+                        <td class="px-4 py-3">
+                            <div class="font-medium text-slate-900">{{ $product->name }}</div>
+                            <div class="text-xs text-slate-500">{{ $product->unit }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-slate-700">
+                            <div>{{ $product->category?->name }}</div>
+                            <div class="text-xs text-slate-500">{{ $product->brand?->name ?? '—' }}</div>
+                        </td>
+                        <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ $product->barcode ?? '—' }}</td>
+                        <td class="px-4 py-3">
+                            @if ($product->is_verified)
+                                <span class="px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800">Verified</span>
+                            @else
+                                <span class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800">Unverified</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 text-right space-x-2">
+                            @if (! $product->is_verified)
+                                <form method="POST" action="{{ route('admin.products.verify', $product) }}" class="inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="px-2.5 py-1 text-xs bg-emerald-600 text-white rounded hover:bg-emerald-700">
+                                        Verify
+                                    </button>
+                                </form>
+                            @endif
+
+                            <button type="button" @click="merging = !merging" class="px-2.5 py-1 text-xs bg-slate-100 text-slate-700 rounded hover:bg-slate-200">
+                                Merge
+                            </button>
+
+                            <form method="POST" action="{{ route('admin.products.destroy', $product) }}" class="inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="px-2.5 py-1 text-xs bg-rose-50 text-rose-700 rounded hover:bg-rose-100">Delete</button>
+                            </form>
+
+                            <div x-show="merging" class="mt-2 text-left">
+                                <form method="POST" action="{{ route('admin.products.merge', $product) }}" class="flex gap-2">
+                                    @csrf
+                                    <select name="target_product_id" required class="flex-1 px-2 py-1 text-xs border border-slate-300 rounded">
+                                        <option value="">Merge into target product...</option>
+                                        @foreach ($allProducts as $target)
+                                            @if ($target->id !== $product->id)
+                                                <option value="{{ $target->id }}">{{ $target->name }} {{ $target->unit }}</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="px-2.5 py-1 text-xs bg-slate-900 text-white rounded">Merge</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">No products found.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-4">{{ $products->links() }}</div>
+@endsection
