@@ -39,6 +39,10 @@
                class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.users.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
                 Users
             </a>
+            <a href="{{ route('admin.orders.index') }}"
+               class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.orders.*') ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+                Orders
+            </a>
         </nav>
 
         <div class="p-4 border-t border-slate-800 text-xs text-slate-400">
