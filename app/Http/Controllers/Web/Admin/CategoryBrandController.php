@@ -25,6 +25,8 @@ class CategoryBrandController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'image' => ['nullable', 'string', 'max:255'],
+            'sort_order' => ['nullable', 'integer'],
         ]);
 
         $base = Str::slug($data['name']);
