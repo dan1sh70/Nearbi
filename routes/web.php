@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\Admin\AuthController;
+use App\Http\Controllers\Web\Admin\BannerAdController;
 use App\Http\Controllers\Web\Admin\CategoryBrandController;
 use App\Http\Controllers\Web\Admin\DashboardController;
 use App\Http\Controllers\Web\Admin\OrderController as AdminOrderController;
@@ -52,6 +53,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
+
+        Route::get('/marketing', [BannerAdController::class, 'index'])->name('marketing.index');
+        Route::post('/banners', [BannerAdController::class, 'storeBanner'])->name('banners.store');
+        Route::patch('/banners/{banner}/toggle', [BannerAdController::class, 'toggleBanner'])->name('banners.toggle');
+        Route::delete('/banners/{banner}', [BannerAdController::class, 'destroyBanner'])->name('banners.destroy');
+        Route::post('/ads', [BannerAdController::class, 'storeAd'])->name('ads.store');
+        Route::patch('/ads/{ad}/toggle', [BannerAdController::class, 'toggleAd'])->name('ads.toggle');
+        Route::delete('/ads/{ad}', [BannerAdController::class, 'destroyAd'])->name('ads.destroy');
     });
 });
 
