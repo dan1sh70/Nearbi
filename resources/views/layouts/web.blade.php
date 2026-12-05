@@ -125,8 +125,14 @@
 
             <!-- Right Utility Actions -->
             <nav aria-label="Primary navigation" class="flex items-center gap-3 sm:gap-5 shrink-0 text-sm font-medium text-fk-ink">
+                <!-- Hamburger Menu Button (sm & md only) -->
+                <button type="button" id="mobile-menu-open-btn" aria-label="Open navigation menu" onclick="window.nearbiOffcanvas?.open()"
+                        class="lg:hidden inline-flex items-center justify-center p-2 rounded-[4px] text-fk-ink hover:bg-[#F0F5FF] hover:text-fk-blue transition">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+
                 <button type="button" id="header-location-btn" onclick="window.nearbiLocationPicker?.open()"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#F0F5FF] text-xs font-semibold text-fk-blue hover:bg-blue-100/70 transition max-w-[165px] sm:max-w-[220px]">
+                        class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#F0F5FF] text-xs font-semibold text-fk-blue hover:bg-blue-100/70 transition max-w-[220px]">
                     <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i>
                     <span id="header-location-label" class="truncate">Bengaluru</span>
                     <i data-lucide="chevron-down" class="w-3 h-3 shrink-0"></i>
@@ -161,6 +167,58 @@
             </nav>
         </div>
     </header>
+
+    <!-- Offcanvas Menu Drawer (sm & md screens) -->
+    <div id="mobile-offcanvas-menu" class="hidden lg:hidden fixed inset-0 z-50">
+        <div id="mobile-offcanvas-backdrop" onclick="window.nearbiOffcanvas?.close()" class="fixed inset-0 bg-slate-900/50 transition-opacity"></div>
+        <aside aria-label="Mobile menu"
+               class="fixed top-0 right-0 bottom-0 w-72 max-w-[85vw] bg-white shadow-2xl z-10 flex flex-col">
+            <div class="px-4 py-3.5 border-b border-fk-border flex items-center justify-between bg-fk-blue text-white">
+                <div class="flex items-center gap-2">
+                    <img src="{{ asset('images/nearbi-logo.svg') }}" alt="Nearbi" class="w-6 h-7 object-contain bg-white rounded p-0.5">
+                    <span class="font-bold text-base tracking-tight">Nearbi Menu</span>
+                </div>
+                <button type="button" onclick="window.nearbiOffcanvas?.close()" aria-label="Close menu"
+                        class="p-1 rounded hover:bg-white/15 text-white text-xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-4 space-y-4 overflow-y-auto flex-1">
+                <!-- Location Selector inside Offcanvas -->
+                <div class="p-3 rounded-[4px] bg-[#F0F5FF] border border-fk-blue/20 space-y-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wide text-fk-muted">Your Location</div>
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 text-sm font-semibold text-fk-ink min-w-0">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-fk-blue shrink-0"></i>
+                            <span id="offcanvas-location-label" class="truncate">Bengaluru</span>
+                        </div>
+                        <button type="button" onclick="window.nearbiOffcanvas?.close(); window.nearbiLocationPicker?.open();"
+                                class="px-2.5 py-1 rounded-[2px] bg-fk-blue text-white text-xs font-semibold shrink-0 hover:bg-fk-blue-dark">
+                            Change
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Menu Links -->
+                <div class="divide-y divide-fk-border/60 border border-fk-border rounded-[4px]">
+                    <a href="{{ route('web.orders') }}"
+                       class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-fk-ink hover:bg-[#F0F5FF] transition">
+                        <i data-lucide="shopping-bag" class="w-4 h-4 text-fk-blue"></i>
+                        <span>My Pickups &amp; Orders</span>
+                    </a>
+                    <a href="{{ route('shopkeeper.login') }}"
+                       class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-fk-ink hover:bg-[#F0F5FF] transition">
+                        <i data-lucide="store" class="w-4 h-4 text-fk-blue"></i>
+                        <span>Become a Seller (Shopkeeper Portal)</span>
+                    </a>
+                    <a href="{{ route('admin.login') }}"
+                       class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-fk-ink hover:bg-[#F0F5FF] transition">
+                        <i data-lucide="shield" class="w-4 h-4 text-fk-muted"></i>
+                        <span>Admin Console</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+    </div>
 
     @yield('content')
 
@@ -299,7 +357,15 @@
             let currentLabel = saved?.label ?? 'Bengaluru';
 
             const labelEl = document.getElementById('header-location-label');
+            const offcanvasLabelEl = document.getElementById('offcanvas-location-label');
             if (labelEl) labelEl.textContent = currentLabel;
+            if (offcanvasLabelEl) offcanvasLabelEl.textContent = currentLabel;
+
+            const offcanvasEl = document.getElementById('mobile-offcanvas-menu');
+            window.nearbiOffcanvas = {
+                open() { offcanvasEl?.classList.remove('hidden'); },
+                close() { offcanvasEl?.classList.add('hidden'); }
+            };
 
             const modal = document.getElementById('location-picker-modal');
             const preview = document.getElementById('loc-coords-preview');
@@ -403,6 +469,7 @@
                 const payload = { lat: currentLat, lng: currentLng, label: currentLabel };
                 localStorage.setItem('nearbi_user_location', JSON.stringify(payload));
                 if (labelEl) labelEl.textContent = currentLabel;
+                if (offcanvasLabelEl) offcanvasLabelEl.textContent = currentLabel;
                 window.dispatchEvent(new CustomEvent('nearbi-location-changed', { detail: payload }));
                 window.nearbiLocationPicker.close();
             });
