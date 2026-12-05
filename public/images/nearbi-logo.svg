@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 72" fill="none">
+  <!-- Ground location ring -->
+  <ellipse cx="32" cy="64" rx="22" ry="5.5" stroke="#2874F0" stroke-width="3" opacity="0.9"/>
+  <!-- Shopping bag handle -->
+  <path d="M22 20V15C22 9.477 26.477 5 32 5C37.523 5 42 9.477 42 15V20" stroke="#2874F0" stroke-width="4" stroke-linecap="round"/>
+  <!-- Bag + Location Pin Body -->
+  <path d="M14 21C14 18.791 15.791 17 18 17H46C48.209 17 50 18.791 50 21L53 38C53.4 40.5 52.5 43.1 50.8 45L33.5 62.5C32.7 63.3 31.3 63.3 30.5 62.5L13.2 45C11.5 43.1 10.6 40.5 11 38L14 21Z" fill="#2874F0"/>
+  <!-- Negative-space N ribbon -->
+  <path d="M22 50V29C22 27.3 24.1 26.5 25.3 27.7L38.7 41.3C39.9 42.5 42 41.7 42 40V27" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Handle grommet accent -->
+  <circle cx="42" cy="21" r="2.2" fill="#FFE500"/>
+</svg>
