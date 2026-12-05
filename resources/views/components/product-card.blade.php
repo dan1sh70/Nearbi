@@ -23,7 +23,7 @@
                      :class="imgLoaded ? 'opacity-100' : 'opacity-0'"
                      class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
             @else
-                <i data-lucide="package" class="w-10 h-10 text-slate-300"></i>
+            <i data-lucide="package" class="w-10 h-10 text-slate-300"></i>
             @endif
 
             @if ($discountLabel)
@@ -57,15 +57,14 @@
                 @endif
             </div>
 
-            <div class="flex items-center gap-1 text-xs text-fk-muted mt-auto pt-0.5 truncate">
-                <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0"></i>
-                <span class="font-semibold text-fk-ink">4.{{ 6 + (($product->id ?? 1) % 4) }}</span>
+            <div class="flex items-center gap-1.5 text-xs text-fk-muted mt-auto pt-0.5 truncate">
+                <i data-lucide="store" class="w-3.5 h-3.5 text-fk-blue shrink-0"></i>
                 @if ($shopCount)
-                <span class="truncate">({{ $shopCount }} {{ Str::plural('shop', $shopCount) }})</span>
+                    <span class="font-medium text-fk-ink truncate">{{ $shopCount }} {{ Str::plural('shop', $shopCount) }} nearby</span>
                 @elseif ($shopName)
-                <span class="truncate">({{ $shopName }})</span>
+                    <span class="font-medium text-fk-ink truncate">{{ $shopName }}</span>
                 @else
-                <span class="truncate">({{ $product->brand?->name ?? 'Verified' }})</span>
+                    <span class="font-medium text-fk-ink truncate">{{ $product->brand?->name ?? 'Verified Store' }}</span>
                 @endif
             </div>
         </div>
