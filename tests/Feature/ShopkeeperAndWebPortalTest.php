@@ -481,15 +481,26 @@ class ShopkeeperAndWebPortalTest extends TestCase
         $this->actingAs($sk)->post('/shopkeeper/ads', [
             'title' => 'Weekend Dairy Offer',
             'subtitle' => 'Flat 20% off today',
-            'badge_text' => 'Deal',
             'placement' => 'right',
-            'target_url' => '/shops/ad-express-mart',
+            'destination_type' => 'whatsapp',
+            'destination_value' => '919876543210',
+            'whatsapp_message' => 'Hi Nearbi',
+            'start_date' => now()->toDateString(),
+            'end_date' => now()->addDays(7)->toDateString(),
+            'target_location' => 'Bengaluru',
+            'target_age_group' => '25-34',
+            'target_religion' => 'all',
+            'image' => \Illuminate\Http\UploadedFile::fake()->image('offer.jpg', 600, 800),
         ])->assertRedirect();
 
         $ad = \App\Models\Ad::where('shop_id', $shop->id)->firstOrFail();
         $this->assertEquals(0, $ad->clicks);
+        $this->assertEquals('whatsapp', $ad->destination_type);
+        $this->assertEquals('https://wa.me/919876543210?text=Hi%20Nearbi', $ad->target_url);
+        $this->assertEquals('25-34', $ad->target_age_group);
+        $this->assertStringStartsWith('/uploads/ads/', $ad->image_url);
 
-        $this->get("/ads/{$ad->id}/visit")->assertRedirect('/shops/ad-express-mart');
+        $this->get("/ads/{$ad->id}/visit")->assertRedirect('https://wa.me/919876543210?text=Hi%20Nearbi');
         $this->assertEquals(1, $ad->fresh()->clicks);
     }
 }

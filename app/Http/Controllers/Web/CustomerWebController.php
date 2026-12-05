@@ -70,8 +70,26 @@ class CustomerWebController extends Controller
             ->get();
 
         $banners = Banner::where('is_active', true)->orderBy('sort_order')->get();
-        $rightAd = Ad::where('is_active', true)->where('placement', 'right')->orderBy('sort_order')->first();
-        $leftAd = Ad::where('is_active', true)->where('placement', 'left')->orderBy('sort_order')->first();
+        $today = now()->toDateString();
+        $locLabel = $loc['label'] ?? '';
+        $adScope = fn (string $placement) => Ad::where('is_active', true)
+            ->where('placement', $placement)
+            ->where(fn ($q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $today))
+            ->where(function ($q) use ($locLabel) {
+                $q->whereNull('target_location')
+                    ->orWhere('target_location', '')
+                    ->orWhere('target_location', 'All Locations');
+                if ($locLabel !== '') {
+                    $q->orWhere('target_location', 'like', "%{$locLabel}%");
+                }
+            })
+            ->orderBy('sort_order')
+            ->latest('id')
+            ->first();
+
+        $rightAd = $adScope('right');
+        $leftAd = $adScope('left');
 
         $deals = ShopListing::with(['product.brand', 'shop'])
             ->where('is_active', true)

@@ -403,20 +403,57 @@ class PortalController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
             'subtitle' => ['nullable', 'string', 'max:255'],
-            'badge_text' => ['nullable', 'string', 'max:40'],
-            'image_url' => ['nullable', 'string', 'max:500'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'destination_type' => ['required', 'in:storefront,whatsapp,instagram,facebook,call,custom'],
+            'destination_value' => ['nullable', 'string', 'max:255'],
+            'whatsapp_message' => ['nullable', 'string', 'max:255'],
             'target_url' => ['nullable', 'string', 'max:255'],
             'placement' => ['required', 'in:left,right'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'target_location' => ['nullable', 'string', 'max:120'],
+            'target_age_group' => ['nullable', 'string', 'max:40'],
+            'target_religion' => ['nullable', 'string', 'max:60'],
         ]);
+
+        $imageUrl = 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80';
+        if ($request->hasFile('image')) {
+            $dir = public_path('uploads/ads');
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $file = $request->file('image');
+            $filename = 'ad_' . $shop->id . '_' . time() . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+            $file->move($dir, $filename);
+            $imageUrl = '/uploads/ads/' . $filename;
+        }
+
+        $destType = $data['destination_type'];
+        $destVal = trim((string) ($data['destination_value'] ?? ''));
+        $targetUrl = match ($destType) {
+            'storefront' => route('web.shop', $shop),
+            'whatsapp' => 'https://wa.me/' . preg_replace('/\D+/', '', $destVal ?: (string) $shop->phone)
+                . (filled($data['whatsapp_message'] ?? null) ? '?text=' . rawurlencode(trim((string) $data['whatsapp_message'])) : ''),
+            'instagram' => 'https://instagram.com/' . ltrim(str_replace(['https://instagram.com/', 'https://www.instagram.com/'], '', $destVal), '@/'),
+            'facebook' => 'https://facebook.com/' . ltrim(str_replace(['https://facebook.com/', 'https://www.facebook.com/'], '', $destVal), '/'),
+            'call' => 'tel:' . preg_replace('/[^\d+]/', '', $destVal ?: (string) $shop->phone),
+            default => trim((string) ($data['target_url'] ?? $destVal)) ?: route('web.shop', $shop),
+        };
 
         Ad::create([
             'shop_id' => $shop->id,
             'title' => $data['title'],
             'subtitle' => $data['subtitle'] ?? null,
-            'badge_text' => trim((string) ($data['badge_text'] ?? '')) ?: 'Sponsored',
-            'image_url' => trim((string) ($data['image_url'] ?? '')) ?: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80',
-            'target_url' => trim((string) ($data['target_url'] ?? '')) ?: route('web.shop', $shop),
+            'badge_text' => '',
+            'image_url' => $imageUrl,
+            'target_url' => $targetUrl,
+            'destination_type' => $destType,
             'placement' => $data['placement'],
+            'start_date' => $data['start_date'] ?? null,
+            'end_date' => $data['end_date'] ?? null,
+            'target_location' => trim((string) ($data['target_location'] ?? '')) ?: 'All Locations',
+            'target_age_group' => $data['target_age_group'] ?? 'all',
+            'target_religion' => $data['target_religion'] ?? 'all',
             'sort_order' => 0,
             'is_active' => true,
             'clicks' => 0,

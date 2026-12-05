@@ -159,13 +159,11 @@
                 @if ($rightAd)
                     <a href="{{ route('web.ad.visit', $rightAd) }}"
                        class="lg:col-span-2 bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] overflow-hidden flex flex-col justify-between border border-fk-border/60 hover:shadow-md transition group">
-                        <div class="relative flex-1 bg-[#F0F5FF]">
+                        <div class="relative flex-1 aspect-[3/4] lg:aspect-auto bg-[#F0F5FF] overflow-hidden">
                             @if ($rightAd->image_url)
-                                <img src="{{ $rightAd->image_url }}" alt="{{ $rightAd->title }}" class="w-full h-44 lg:h-full object-cover group-hover:scale-105 transition duration-300">
+                                <img src="{{ $rightAd->image_url }}" alt="{{ $rightAd->title }}" loading="lazy" decoding="async"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                             @endif
-                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-[2px] bg-fk-ink/80 text-white text-[10px] font-bold uppercase">
-                                {{ $rightAd->badge_text }}
-                            </span>
                         </div>
                         <div class="p-3 bg-white border-t border-fk-border">
                             <div class="text-xs font-bold text-fk-ink line-clamp-1">{{ $rightAd->title }}</div>
@@ -251,13 +249,11 @@
                 @if ($leftAd)
                     <a href="{{ route('web.ad.visit', $leftAd) }}"
                        class="lg:col-span-2 bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] overflow-hidden flex flex-col justify-between border border-fk-border/60 hover:shadow-md transition group">
-                        <div class="relative flex-1 bg-[#F0F5FF]">
+                        <div class="relative flex-1 aspect-[3/4] lg:aspect-auto bg-[#F0F5FF] overflow-hidden">
                             @if ($leftAd->image_url)
-                                <img src="{{ $leftAd->image_url }}" alt="{{ $leftAd->title }}" class="w-full h-44 lg:h-full object-cover group-hover:scale-105 transition duration-300">
+                                <img src="{{ $leftAd->image_url }}" alt="{{ $leftAd->title }}" loading="lazy" decoding="async"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                             @endif
-                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-[2px] bg-fk-ink/80 text-white text-[10px] font-bold uppercase">
-                                {{ $leftAd->badge_text }}
-                            </span>
                         </div>
                         <div class="p-3 bg-white border-t border-fk-border">
                             <div class="text-xs font-bold text-fk-ink line-clamp-1">{{ $leftAd->title }}</div>

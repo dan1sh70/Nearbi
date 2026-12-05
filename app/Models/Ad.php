@@ -16,7 +16,13 @@ class Ad extends Model
         'subtitle',
         'image_url',
         'target_url',
+        'destination_type',
         'placement',
+        'start_date',
+        'end_date',
+        'target_location',
+        'target_age_group',
+        'target_religion',
         'badge_text',
         'sort_order',
         'is_active',
@@ -29,6 +35,8 @@ class Ad extends Model
             'sort_order' => 'integer',
             'is_active' => 'boolean',
             'clicks' => 'integer',
+            'start_date' => 'date',
+            'end_date' => 'date',
         ];
     }
 
