@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Nearbi — Shop Locally at Best Prices')</title>
+    @stack('meta')
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/nearbi-logo.svg') }}">
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script id="tailwind-config">

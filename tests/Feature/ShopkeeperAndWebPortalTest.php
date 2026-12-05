@@ -412,7 +412,17 @@ class ShopkeeperAndWebPortalTest extends TestCase
             ->assertOk()
             ->assertSee('Store views')
             ->assertSee('Product views')
-            ->assertSee('Filter Coffee 200g');
+            ->assertSee('Filter Coffee 200g')
+            ->assertSee('storeAnalyticsChart')
+            ->assertSee('Share Shop Link')
+            ->assertSee('/shops/hsr-corner-store');
+
+        $this->get('/shops/hsr-corner-store')
+            ->assertOk()
+            ->assertSee('property="og:title"', false)
+            ->assertSee('property="og:description"', false)
+            ->assertSee('property="og:url"', false)
+            ->assertSee('property="og:image"', false);
 
         $admin = User::create([
             'name' => 'Views Admin',

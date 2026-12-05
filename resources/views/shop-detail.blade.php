@@ -2,6 +2,29 @@
 
 @section('title', "{$shop->name} — {$shop->city} · Nearbi")
 
+@push('meta')
+    @php
+        $ogTitle = "{$shop->name} — {$shop->city} · Nearbi";
+        $ogDesc = ($shop->description ?: "Shop locally at {$shop->name} ({$shop->address}, {$shop->city}).")
+            . " {$listings->total()} products in stock"
+            . ($shop->ratings_count > 0 ? ' · ' . number_format((float) $shop->ratings_avg_rating, 1) . '★ (' . $shop->ratings_count . ' ratings)' : '')
+            . ' on Nearbi.';
+        $ogImage = $shop->cover_image
+            ?: ($shop->logo ?: ($listings->first()?->product?->images[0] ?? asset('images/nearbi-logo.svg')));
+    @endphp
+    <meta name="description" content="{{ $ogDesc }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Nearbi">
+    <meta property="og:title" content="{{ $ogTitle }}">
+    <meta property="og:description" content="{{ $ogDesc }}">
+    <meta property="og:url" content="{{ route('web.shop', $shop) }}">
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $ogTitle }}">
+    <meta name="twitter:description" content="{{ $ogDesc }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+@endpush
+
 @push('head')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

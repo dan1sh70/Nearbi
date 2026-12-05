@@ -22,6 +22,12 @@
 
             <div class="flex items-center gap-2.5 flex-wrap">
                 @if ($shop)
+                    <button type="button" id="dashboard-share-shop-btn"
+                            onclick="window.shareNearbiShop(@js(route('web.shop', $shop)), @js($shop->name), this)"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        <span>Share Shop Link</span>
+                    </button>
                     <span class="px-3 py-1.5 text-xs rounded-full font-semibold border
                         {{ $shop->is_verified ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700' }}">
                         {{ $shop->is_verified ? 'Verified & Live' : 'Pending Admin Approval' }}
@@ -99,8 +105,8 @@
                 </div>
             </div>
 
-            <!-- Row 2: Your Store & Product Views Analytics + Dual-Curve Chart -->
-            <section x-data="{ range: '7d' }" class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6">
+            <!-- Row 2: Your Store & Product Views Analytics + Interactive Dual-Curve Chart -->
+            <section x-data="storeAnalyticsChart(@js($chartSeries))" class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Your store analytics</h2>
@@ -116,17 +122,17 @@
                     <div class="lg:col-span-4 space-y-5">
                         <div>
                             <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums">
-                                {{ number_format($stats['total_views']) }} <span class="text-lg font-semibold text-slate-500">Views</span>
+                                <span x-text="totalViewsFormatted"></span> <span class="text-lg font-semibold text-slate-500">Views</span>
                             </div>
                             <div class="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
                                 <span class="w-4 h-4 rounded-full bg-emerald-100 flex items-center justify-center text-[10px]">↑</span>
-                                <span>{{ number_format($stats['store_views']) }} store · {{ number_format($stats['product_views']) }} product views</span>
+                                <span x-text="storeSum + ' store · ' + productSum + ' product views (' + range + ')'"></span>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-1.5 pt-2">
                             @foreach (['1d', '7d', '30d', 'All'] as $tf)
-                                <button type="button" @click="range = '{{ $tf }}'"
+                                <button type="button" @click="setRange('{{ $tf }}')"
                                         :class="range === '{{ $tf }}' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'"
                                         class="px-3 py-1 rounded-full text-xs font-semibold transition">
                                     {{ $tf }}
@@ -135,41 +141,51 @@
                         </div>
                     </div>
 
-                    <!-- Clean SVG Sales & Orders Trend Chart -->
+                    <!-- Interactive SVG Store & Product Views Chart -->
                     <div class="lg:col-span-8 relative">
                         <div class="relative h-44 w-full">
                             <svg viewBox="0 0 600 160" class="w-full h-full overflow-visible" preserveAspectRatio="none">
                                 <defs>
                                     <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.14"/>
+                                        <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.16"/>
                                         <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
                                     </linearGradient>
                                 </defs>
-                                <path d="M0,120 C50,90 95,70 150,82 C205,94 250,118 300,72 C350,26 405,45 450,85 C495,120 550,95 600,68 L600,160 L0,160 Z"
-                                      fill="url(#salesFill)"/>
-                                <path d="M0,120 C50,90 95,70 150,82 C205,94 250,118 300,72 C350,26 405,45 450,85 C495,120 550,95 600,68"
-                                      fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round"/>
-                                <path d="M0,105 C60,115 110,85 165,98 C220,112 270,88 325,95 C380,102 430,72 485,84 C540,96 570,112 600,98"
-                                      fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.75"/>
-                                <line x1="320" y1="15" x2="320" y2="155" stroke="#CBD5E1" stroke-dasharray="4 4"/>
-                                <circle cx="320" cy="54" r="5" fill="#1E293B" stroke="#FFFFFF" stroke-width="2.5"/>
+                                <path :d="storeAreaPath" fill="url(#salesFill)"/>
+                                <path :d="storeLinePath" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path :d="productLinePath" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85"/>
+
+                                <!-- Active vertical marker & dots -->
+                                <line :x1="activeX" y1="12" :x2="activeX" y2="155" stroke="#CBD5E1" stroke-dasharray="4 4"/>
+                                <circle :cx="activeX" :cy="activeStoreY" r="5" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5"/>
+                                <circle :cx="activeX" :cy="activeProductY" r="4.5" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2"/>
+
+                                <!-- Interactive hover/click hit targets -->
+                                <template x-for="(pt, i) in storePoints" :key="'hit-' + i">
+                                    <rect :x="Math.max(0, pt.x - 35)" y="0" width="70" height="160" fill="transparent" class="cursor-pointer"
+                                          @mouseenter="activeIndex = i" @click="activeIndex = i"></rect>
+                                </template>
                             </svg>
 
                             <!-- Dark Floating Tooltip Badge -->
-                            <div class="hidden sm:block absolute top-2 left-[55%] bg-[#131926] text-white rounded-xl px-3.5 py-2.5 shadow-lg text-[11px] space-y-1">
-                                <div class="font-semibold text-slate-200">{{ now()->format('d M Y') }}</div>
+                            <div class="hidden sm:block absolute top-1 bg-[#131926] text-white rounded-xl px-3.5 py-2.5 shadow-lg text-[11px] space-y-1 pointer-events-none transition-all duration-150"
+                                 :style="'left: ' + Math.min(72, Math.max(4, (activeX / 600) * 100 - 12)) + '%'">
+                                <div class="font-semibold text-slate-200" x-text="currentLabels[activeIndex] || ''"></div>
                                 <div class="text-slate-300 border-l-2 border-blue-400 pl-2">
-                                    <strong class="text-white">{{ number_format($stats['store_views']) }}</strong> Store Views
+                                    <strong class="text-white" x-text="currentStore[activeIndex] ?? 0"></strong> Store Views
                                 </div>
                                 <div class="text-slate-300 border-l-2 border-amber-400 pl-2">
-                                    <strong class="text-white">{{ number_format($stats['product_views']) }}</strong> Product Views
+                                    <strong class="text-white" x-text="currentProduct[activeIndex] ?? 0"></strong> Product Views
                                 </div>
                             </div>
                         </div>
 
                         <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 px-1">
-                            <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
-                            <span class="font-bold text-slate-900">Now</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+                            <template x-for="(lbl, i) in currentLabels" :key="'lbl-' + i">
+                                <button type="button" @click="activeIndex = i"
+                                        :class="activeIndex === i ? 'font-bold text-slate-900' : 'text-slate-400 hover:text-slate-700'"
+                                        x-text="lbl"></button>
+                            </template>
                         </div>
                     </div>
                 </div>
@@ -357,6 +373,73 @@
     </div>
 
     <script>
+        function storeAnalyticsChart(series) {
+            return {
+                series,
+                range: '7d',
+                activeIndex: 0,
+                init() {
+                    this.activeIndex = Math.max(0, this.currentLabels.length - 1);
+                },
+                setRange(tf) {
+                    this.range = tf;
+                    this.activeIndex = Math.max(0, this.currentLabels.length - 1);
+                },
+                get currentLabels() {
+                    return (this.series[this.range] && this.series[this.range].labels) || [];
+                },
+                get currentStore() {
+                    return (this.series[this.range] && this.series[this.range].store) || [];
+                },
+                get currentProduct() {
+                    return (this.series[this.range] && this.series[this.range].product) || [];
+                },
+                get storeSum() {
+                    return this.currentStore.reduce((a, b) => a + Number(b || 0), 0);
+                },
+                get productSum() {
+                    return this.currentProduct.reduce((a, b) => a + Number(b || 0), 0);
+                },
+                get totalViewsFormatted() {
+                    return (this.storeSum + this.productSum).toLocaleString();
+                },
+                get maxVal() {
+                    const all = [...this.currentStore, ...this.currentProduct];
+                    return Math.max(10, ...all);
+                },
+                buildPoints(arr) {
+                    const n = Math.max(1, arr.length);
+                    const max = this.maxVal;
+                    return arr.map((v, i) => ({
+                        x: n === 1 ? 300 : Math.round((i / (n - 1)) * 600),
+                        y: Math.round(145 - (Number(v || 0) / max) * 115),
+                    }));
+                },
+                smoothPath(pts) {
+                    if (!pts.length) return '';
+                    if (pts.length === 1) return `M${pts[0].x},${pts[0].y}`;
+                    let d = `M${pts[0].x},${pts[0].y}`;
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        const cx = Math.round((pts[i].x + pts[i + 1].x) / 2);
+                        d += ` C${cx},${pts[i].y} ${cx},${pts[i + 1].y} ${pts[i + 1].x},${pts[i + 1].y}`;
+                    }
+                    return d;
+                },
+                get storePoints() { return this.buildPoints(this.currentStore); },
+                get productPoints() { return this.buildPoints(this.currentProduct); },
+                get storeLinePath() { return this.smoothPath(this.storePoints); },
+                get productLinePath() { return this.smoothPath(this.productPoints); },
+                get storeAreaPath() {
+                    const pts = this.storePoints;
+                    if (!pts.length) return '';
+                    return `${this.smoothPath(pts)} L${pts[pts.length - 1].x},160 L${pts[0].x},160 Z`;
+                },
+                get activeX() { return (this.storePoints[this.activeIndex] || { x: 300 }).x; },
+                get activeStoreY() { return (this.storePoints[this.activeIndex] || { y: 100 }).y; },
+                get activeProductY() { return (this.productPoints[this.activeIndex] || { y: 100 }).y; },
+            };
+        }
+
         function shopMapPicker(initialLat, initialLng) {
             return {
                 lat: Number(initialLat),

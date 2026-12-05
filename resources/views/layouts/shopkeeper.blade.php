@@ -95,6 +95,14 @@
                         <i data-lucide="compass" class="w-4 h-4 shrink-0"></i>
                         <span>Live Map Search</span>
                     </a>
+                    @if ($userShop)
+                        <button type="button"
+                                onclick="window.shareNearbiShop(@js(route('web.shop', $userShop)), @js($userShop->name), this)"
+                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-700 bg-blue-50/70 hover:bg-blue-100/70 font-medium transition text-left">
+                            <i data-lucide="share-2" class="w-4 h-4 shrink-0"></i>
+                            <span>Share Shop Link</span>
+                        </button>
+                    @endif
                 </nav>
             </div>
         </div>
@@ -145,6 +153,31 @@
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) lucide.createIcons();
         });
+
+        window.shareNearbiShop = async function (url, shopName, btnEl) {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: shopName + ' on Nearbi',
+                        text: 'Check live shelf stock and local prices at ' + shopName + ' on Nearbi!',
+                        url: url,
+                    });
+                    return;
+                } catch (_) {}
+            }
+
+            try {
+                await navigator.clipboard?.writeText(url);
+                if (btnEl) {
+                    const label = btnEl.querySelector('span') || btnEl;
+                    const prev = label.textContent;
+                    label.textContent = 'Link Copied!';
+                    setTimeout(() => { label.textContent = prev; }, 1800);
+                }
+            } catch (_) {
+                window.prompt('Copy your shop link:', url);
+            }
+        };
     </script>
 </body>
 </html>
