@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Web\Admin\ProductController;
 use App\Http\Controllers\Web\Admin\ShopController;
 use App\Http\Controllers\Web\Admin\UserController;
+use App\Http\Controllers\Web\Shopkeeper\PortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -47,5 +48,25 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
+    });
+});
+
+Route::prefix('shopkeeper')->name('shopkeeper.')->group(function () {
+    Route::get('/login', [PortalController::class, 'showLogin'])->name('login');
+    Route::post('/login', [PortalController::class, 'login'])->name('login.submit');
+
+    Route::middleware(['auth', 'role:shopkeeper'])->group(function () {
+        Route::post('/logout', [PortalController::class, 'logout'])->name('logout');
+        Route::get('/', [PortalController::class, 'dashboard'])->name('dashboard');
+        Route::post('/shop', [PortalController::class, 'saveShop'])->name('shop.save');
+
+        Route::get('/listings', [PortalController::class, 'listings'])->name('listings');
+        Route::post('/listings', [PortalController::class, 'storeListing'])->name('listings.store');
+        Route::patch('/listings/{listing}/confirm', [PortalController::class, 'confirmStock'])->name('listings.confirm');
+        Route::post('/upload/csv', [PortalController::class, 'uploadCsv'])->name('upload.csv');
+
+        Route::get('/orders', [PortalController::class, 'orders'])->name('orders');
+        Route::patch('/orders/{order}/status', [PortalController::class, 'updateOrderStatus'])->name('orders.status');
+        Route::patch('/orders/{order}/reject', [PortalController::class, 'rejectOrder'])->name('orders.reject');
     });
 });
