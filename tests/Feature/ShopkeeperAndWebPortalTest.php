@@ -18,7 +18,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
 
     public function test_web_landing_page_and_admin_orders_and_edits(): void
     {
-        $this->get('/')->assertOk()->assertSee('Search Nearby Shops')->assertSee('nearbi-map');
+        $this->get('/')->assertOk()->assertSee('Live Shop Map')->assertSee('nearbi-map');
 
         $admin = User::create([
             'name' => 'Admin',
