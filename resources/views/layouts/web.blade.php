@@ -64,6 +64,8 @@
         };
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     @stack('head')
 </head>
@@ -110,10 +112,11 @@
 
             <!-- Right Utility Actions -->
             <nav aria-label="Primary navigation" class="flex items-center gap-3 sm:gap-5 shrink-0 text-sm font-medium text-fk-ink">
-                <button type="button" id="header-location-btn"
-                        class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#F0F5FF] text-xs font-semibold text-fk-blue hover:bg-blue-100/70 transition">
+                <button type="button" id="header-location-btn" onclick="window.nearbiLocationPicker?.open()"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#F0F5FF] text-xs font-semibold text-fk-blue hover:bg-blue-100/70 transition">
                     <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                     <span id="header-location-label">Bengaluru</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3"></i>
                 </button>
 
                 <div class="relative group">
@@ -186,9 +189,175 @@
         </div>
     </footer>
 
+    <!-- Location Picker Modal -->
+    <div id="location-picker-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[4px] shadow-2xl border border-fk-border w-full max-w-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-fk-border flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-fk-ink">Choose Your Location</h2>
+                    <p class="text-xs text-fk-muted">Search an area, use GPS, or click/drag the pin on the map</p>
+                </div>
+                <button type="button" onclick="window.nearbiLocationPicker.close()" class="text-fk-muted hover:text-fk-ink text-xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-4 space-y-3">
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <input type="text" id="loc-search-input" placeholder="Search city, area or street (e.g. Indiranagar)..."
+                               class="w-full px-3 py-2 text-sm border border-fk-border rounded-[2px] focus:border-fk-blue focus:ring-1 focus:ring-fk-blue">
+                        <div id="loc-search-results" class="hidden absolute left-0 right-0 mt-1 bg-white border border-fk-border rounded-[2px] shadow-lg z-50 max-h-44 overflow-y-auto text-xs"></div>
+                    </div>
+                    <button type="button" id="loc-search-btn"
+                            class="px-3.5 py-2 bg-fk-blue text-white text-xs font-bold rounded-[2px] hover:bg-fk-blue-dark">
+                        Search
+                    </button>
+                    <button type="button" id="loc-gps-btn"
+                            class="px-3 py-2 bg-[#F0F5FF] text-fk-blue border border-fk-blue/30 text-xs font-bold rounded-[2px] hover:bg-blue-100 whitespace-nowrap flex items-center gap-1">
+                        <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+                        <span>Get My Location</span>
+                    </button>
+                </div>
+
+                <div id="header-picker-map" class="w-full h-64 rounded-[2px] border border-fk-border z-10"></div>
+
+                <div class="flex items-center justify-between pt-2">
+                    <div class="text-xs text-fk-muted font-mono" id="loc-coords-preview"></div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="window.nearbiLocationPicker.close()"
+                                class="px-4 py-2 border border-fk-border rounded-[2px] text-xs font-semibold text-fk-ink">
+                            Cancel
+                        </button>
+                        <button type="button" id="loc-apply-btn"
+                                class="px-5 py-2 bg-fk-orange text-white rounded-[2px] text-xs font-bold hover:opacity-95">
+                            Apply Location
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) lucide.createIcons();
+
+            const defaultLat = {{ (float) config('nearbi.seed.center_lat', 12.9716) }};
+            const defaultLng = {{ (float) config('nearbi.seed.center_lng', 77.5946) }};
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem('nearbi_user_location') || 'null'); } catch (_) {}
+
+            let currentLat = saved?.lat ?? defaultLat;
+            let currentLng = saved?.lng ?? defaultLng;
+            let currentLabel = saved?.label ?? 'Bengaluru';
+
+            const labelEl = document.getElementById('header-location-label');
+            if (labelEl) labelEl.textContent = currentLabel;
+
+            const modal = document.getElementById('location-picker-modal');
+            const preview = document.getElementById('loc-coords-preview');
+            const resultsBox = document.getElementById('loc-search-results');
+            const searchInput = document.getElementById('loc-search-input');
+            let pickerMap = null;
+            let pickerMarker = null;
+
+            function updatePreview() {
+                if (preview) preview.textContent = `${Number(currentLat).toFixed(5)}, ${Number(currentLng).toFixed(5)}`;
+            }
+
+            function syncMapPin() {
+                if (pickerMarker && pickerMap) {
+                    pickerMarker.setLatLng([currentLat, currentLng]);
+                    pickerMap.setView([currentLat, currentLng], 14);
+                }
+                updatePreview();
+            }
+
+            window.nearbiLocationPicker = {
+                open() {
+                    modal.classList.remove('hidden');
+                    if (!pickerMap) {
+                        pickerMap = L.map('header-picker-map').setView([currentLat, currentLng], 14);
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            attribution: '&copy; OpenStreetMap contributors',
+                            maxZoom: 19,
+                        }).addTo(pickerMap);
+                        pickerMarker = L.marker([currentLat, currentLng], { draggable: true }).addTo(pickerMap);
+                        pickerMarker.on('dragend', () => {
+                            const p = pickerMarker.getLatLng();
+                            currentLat = Number(p.lat.toFixed(6));
+                            currentLng = Number(p.lng.toFixed(6));
+                            currentLabel = `${currentLat.toFixed(3)}, ${currentLng.toFixed(3)}`;
+                            updatePreview();
+                        });
+                        pickerMap.on('click', (e) => {
+                            currentLat = Number(e.latlng.lat.toFixed(6));
+                            currentLng = Number(e.latlng.lng.toFixed(6));
+                            currentLabel = `${currentLat.toFixed(3)}, ${currentLng.toFixed(3)}`;
+                            syncMapPin();
+                        });
+                    } else {
+                        setTimeout(() => pickerMap.invalidateSize(), 100);
+                        syncMapPin();
+                    }
+                    updatePreview();
+                },
+                close() {
+                    modal.classList.add('hidden');
+                    resultsBox.classList.add('hidden');
+                }
+            };
+
+            document.getElementById('loc-gps-btn')?.addEventListener('click', () => {
+                if (!navigator.geolocation) return;
+                navigator.geolocation.getCurrentPosition((pos) => {
+                    currentLat = Number(pos.coords.latitude.toFixed(6));
+                    currentLng = Number(pos.coords.longitude.toFixed(6));
+                    currentLabel = 'My GPS Location';
+                    syncMapPin();
+                });
+            });
+
+            async function searchPlaces() {
+                const q = searchInput.value.trim();
+                if (!q) return;
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
+                    const places = await res.json();
+                    resultsBox.innerHTML = '';
+                    if (!places.length) {
+                        resultsBox.innerHTML = '<div class="p-2.5 text-fk-muted">No locations found.</div>';
+                    } else {
+                        places.forEach((pl) => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'w-full text-left px-3 py-2 hover:bg-[#F0F5FF] border-b border-fk-border/50 last:border-0';
+                            btn.textContent = pl.display_name;
+                            btn.onclick = () => {
+                                currentLat = Number(parseFloat(pl.lat).toFixed(6));
+                                currentLng = Number(parseFloat(pl.lon).toFixed(6));
+                                currentLabel = pl.display_name.split(',')[0];
+                                resultsBox.classList.add('hidden');
+                                syncMapPin();
+                            };
+                            resultsBox.appendChild(btn);
+                        });
+                    }
+                    resultsBox.classList.remove('hidden');
+                } catch (_) {}
+            }
+
+            document.getElementById('loc-search-btn')?.addEventListener('click', searchPlaces);
+            searchInput?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); searchPlaces(); }
+            });
+
+            document.getElementById('loc-apply-btn')?.addEventListener('click', () => {
+                const payload = { lat: currentLat, lng: currentLng, label: currentLabel };
+                localStorage.setItem('nearbi_user_location', JSON.stringify(payload));
+                if (labelEl) labelEl.textContent = currentLabel;
+                window.dispatchEvent(new CustomEvent('nearbi-location-changed', { detail: payload }));
+                window.nearbiLocationPicker.close();
+            });
         });
     </script>
     @stack('scripts')
