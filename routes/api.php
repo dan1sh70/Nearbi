@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\BrandController;
 use App\Http\Controllers\Api\Admin\CatalogueController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\Admin\ShopVerificationController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\Auth\AuthController;
@@ -142,4 +143,7 @@ Route::prefix('admin')
         Route::post('/brands', [BrandController::class, 'store']);
         Route::put('/brands/{brand}', [BrandController::class, 'update']);
         Route::delete('/brands/{brand}', [BrandController::class, 'destroy']);
+
+        Route::get('/orders', [AdminOrderController::class, 'index']);
+        Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
     });
