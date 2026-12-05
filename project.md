@@ -1101,7 +1101,7 @@ services:
 - [x] **Phase 2:** Auth & RoleMiddleware
 - [x] **Phase 3:** Shopkeeper shop & listings, Admin verification
 - [x] **Phase 4:** Core search and location APIs
-- [ ] **Phase 5:** Bulk catalogue tools for shopkeepers
+- [x] **Phase 5:** Bulk catalogue tools for shopkeepers
 - [ ] **Phase 6:** Admin management & search insights
 - [ ] **Phase 7:** Orders, cart & notifications
 - [ ] **Phase 8:** Hardening, OpenAPI docs, Flutter notes & acceptance check

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Shared\DiscoveryController;
 use App\Http\Controllers\Api\Shared\SearchController;
 use App\Http\Controllers\Api\Shopkeeper\ListingController;
 use App\Http\Controllers\Api\Shopkeeper\ShopController;
+use App\Http\Controllers\Api\Shopkeeper\UploadController;
 use Illuminate\Support\Facades\Route;
 
 // Public discovery & search
@@ -53,6 +54,15 @@ Route::prefix('shopkeeper')
             Route::delete('/listings/{listing}', [ListingController::class, 'destroy']);
             Route::patch('/listings/{listing}/toggle', [ListingController::class, 'toggle']);
             Route::patch('/listings/{listing}/confirm-stock', [ListingController::class, 'confirmStock']);
+
+            Route::post('/upload/barcode', [UploadController::class, 'barcode']);
+            Route::post('/upload/csv', [UploadController::class, 'csv']);
+            Route::post('/upload/image-scan', [UploadController::class, 'imageScan']);
+            Route::get('/upload/jobs', [UploadController::class, 'jobs']);
+            Route::get('/upload/jobs/{job}', [UploadController::class, 'showJob']);
+
+            Route::get('/catalogue/search', [UploadController::class, 'catalogueSearch']);
+            Route::post('/catalogue/propose', [UploadController::class, 'proposeProduct']);
         });
     });
 
