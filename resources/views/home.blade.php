@@ -219,25 +219,11 @@
 
                     <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
                         @foreach ($products as $prod)
-                            <a href="{{ route('web.product', $prod) }}"
-                               class="border border-fk-border/80 rounded-[4px] p-4 flex flex-col items-center text-center hover:shadow-md hover:-translate-y-0.5 transition bg-white">
-                                <div class="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center mb-3 overflow-hidden">
-                                    @if ($prod->images[0] ?? null)
-                                        <img src="{{ $prod->images[0] }}" alt="{{ $prod->name }}" class="max-h-full max-w-full object-contain hover:scale-105 transition">
-                                    @else
-                                        <i data-lucide="shopping-bag" class="w-12 h-12 text-slate-300"></i>
-                                    @endif
-                                </div>
-                                <div class="text-sm font-medium text-fk-ink line-clamp-1">
-                                    {{ $prod->name }} {{ $prod->unit }}
-                                </div>
-                                <div class="text-sm font-bold text-fk-ink mt-1 tabular-nums">
-                                    From ₹{{ number_format((float) $prod->listings_min_discounted_price, 0) }}
-                                </div>
-                                <div class="mt-1 px-2 py-0.5 rounded-[2px] bg-[#E8F5E9] text-fk-green text-[11px] font-bold">
-                                    {{ $prod->listings_count }} {{ Str::plural('shop', $prod->listings_count) }} nearby
-                                </div>
-                            </a>
+                            <x-product-card
+                                :product="$prod"
+                                :price="$prod->listings_min_discounted_price"
+                                :shop-count="$prod->listings_count"
+                            />
                         @endforeach
                     </div>
                 </div>
@@ -260,25 +246,11 @@
 
                     <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
                         @foreach ($section['products'] as $prod)
-                            <a href="{{ route('web.product', $prod) }}"
-                               class="border border-fk-border/80 rounded-[4px] p-4 flex flex-col items-center text-center hover:shadow-md hover:-translate-y-0.5 transition bg-white">
-                                <div class="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center mb-3 overflow-hidden">
-                                    @if ($prod->images[0] ?? null)
-                                        <img src="{{ $prod->images[0] }}" alt="{{ $prod->name }}" class="max-h-full max-w-full object-contain hover:scale-105 transition">
-                                    @else
-                                        <i data-lucide="package" class="w-12 h-12 text-slate-300"></i>
-                                    @endif
-                                </div>
-                                <div class="text-sm font-medium text-fk-ink line-clamp-1">
-                                    {{ $prod->name }} {{ $prod->unit }}
-                                </div>
-                                <div class="text-sm font-bold text-fk-ink mt-1 tabular-nums">
-                                    From ₹{{ number_format((float) $prod->listings_min_discounted_price, 0) }}
-                                </div>
-                                <div class="mt-1 px-2 py-0.5 rounded-[2px] bg-[#E8F5E9] text-fk-green text-[11px] font-bold">
-                                    {{ $prod->listings_count }} {{ Str::plural('shop', $prod->listings_count) }} nearby
-                                </div>
-                            </a>
+                            <x-product-card
+                                :product="$prod"
+                                :price="$prod->listings_min_discounted_price"
+                                :shop-count="$prod->listings_count"
+                            />
                         @endforeach
                     </div>
                 </section>
