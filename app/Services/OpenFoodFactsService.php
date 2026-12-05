@@ -197,7 +197,7 @@ class OpenFoodFactsService
         $categoriesRaw = $this->cleanString($raw['categories'] ?? null);
         if ($categoriesRaw !== null) {
             foreach (explode(',', $categoriesRaw) as $catPart) {
-                $clean = $this->cleanString(preg_replace('/^[a-z]{2}:/i', '', $catPart));
+                $clean = $this->cleanString(preg_replace('/^[a-z]{2}:/i', '', trim($catPart)));
                 if ($clean !== null) {
                     $tags[] = $clean;
                 }
