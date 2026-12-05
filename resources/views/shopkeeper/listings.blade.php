@@ -61,10 +61,20 @@
                     </button>
                 </div>
 
-                <!-- Optional Camera Preview -->
-                <div x-show="cameraOpen" style="display: none;" class="rounded-xl overflow-hidden border border-[#E0E0E0] bg-black max-w-md relative">
-                    <video x-ref="video" class="w-full h-52 object-cover" autoplay playsinline muted></video>
-                    <div class="p-2 bg-black/70 text-white text-[11px] text-center" x-text="cameraStatus"></div>
+                <!-- Camera Preview with Red -> Green Barcode Target Rectangle -->
+                <div x-show="cameraOpen" style="display: none;" class="rounded-[4px] overflow-hidden border border-[#E0E0E0] bg-black max-w-md relative">
+                    <video x-ref="video" class="w-full h-56 object-cover" autoplay playsinline muted></video>
+                    <div class="absolute inset-0 bottom-7 flex items-center justify-center pointer-events-none">
+                        <div id="barcode-scan-frame"
+                             :class="scanSuccess ? 'border-[#388E3C] bg-[#388E3C]/15' : 'border-red-500 bg-red-500/5'"
+                             class="w-64 h-28 border-2 rounded-[4px] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] transition-colors duration-200 flex items-center justify-center relative">
+                            <div :class="scanSuccess ? 'bg-[#388E3C]' : 'bg-red-500/80'"
+                                 class="w-56 h-0.5 transition-colors duration-200"></div>
+                        </div>
+                    </div>
+                    <div class="relative z-10 p-2 bg-black/80 text-white text-[11px] text-center font-medium"
+                         :class="scanSuccess ? 'text-emerald-300 font-bold' : 'text-white'"
+                         x-text="cameraStatus"></div>
                 </div>
 
                 <!-- Barcode Input Bar -->
@@ -315,7 +325,8 @@
                 stockQty: 10,
                 saveAsDraft: false,
                 cameraOpen: false,
-                cameraStatus: 'Point camera at a barcode...',
+                scanSuccess: false,
+                cameraStatus: 'Place barcode inside the red rectangle',
                 stream: null,
                 product: {
                     product_id: null,
@@ -377,19 +388,25 @@
                         return;
                     }
                     try {
+                        this.scanSuccess = false;
+                        this.cameraStatus = 'Place barcode inside the red rectangle';
                         this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
                         this.$refs.video.srcObject = this.stream;
                         this.cameraOpen = true;
                         if ('BarcodeDetector' in window) {
                             const detector = new window.BarcodeDetector();
                             const scanLoop = async () => {
-                                if (!this.cameraOpen) return;
+                                if (!this.cameraOpen || this.scanSuccess) return;
                                 try {
                                     const codes = await detector.detect(this.$refs.video);
                                     if (codes.length > 0) {
                                         this.barcode = codes[0].rawValue;
-                                        this.stopCamera();
-                                        this.lookup();
+                                        this.scanSuccess = true;
+                                        this.cameraStatus = 'Scan complete ✓ ' + this.barcode;
+                                        setTimeout(() => {
+                                            this.stopCamera();
+                                            this.lookup();
+                                        }, 650);
                                         return;
                                     }
                                 } catch (_) {}
@@ -397,7 +414,7 @@
                             };
                             requestAnimationFrame(scanLoop);
                         } else {
-                            this.cameraStatus = 'Camera active. If auto-detect is unsupported in this browser, type the barcode above.';
+                            this.cameraStatus = 'Camera active. Align barcode in the red box or type it above.';
                         }
                     } catch (_) {
                         this.errorMsg = 'Unable to open camera. Please allow camera permission or type the barcode.';
