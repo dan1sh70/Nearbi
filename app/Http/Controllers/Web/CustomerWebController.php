@@ -9,7 +9,10 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Models\ShopListing;
+use App\Models\ShopRating;
 use App\Services\SearchService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CustomerWebController extends Controller
@@ -96,19 +99,64 @@ class CustomerWebController extends Controller
         return view('product-detail', compact('product', 'shopEntries', 'bestShop', 'minPrice', 'maxPrice'));
     }
 
-    public function shop(Shop $shop): View
+    public function shop(Request $request, Shop $shop): View
     {
         if (! $shop->is_active || ! $shop->is_verified) {
             abort(404);
         }
 
+        $shop->loadCount('ratings')->loadAvg('ratings', 'rating');
+        $rawBreakdown = $shop->ratings()
+            ->selectRaw('rating, count(*) as aggregate')
+            ->groupBy('rating')
+            ->pluck('aggregate', 'rating');
+        $ratingBreakdown = collect([5, 4, 3, 2, 1])->mapWithKeys(
+            fn (int $star) => [$star => (int) ($rawBreakdown[$star] ?? 0)]
+        );
+        $ratings = $shop->ratings()->latest()->take(12)->get();
+
+        $search = $request->string('q')->trim()->toString();
         $listings = $shop->listings()
             ->with('product.brand')
             ->where('is_active', true)
-            ->whereHas('product', fn ($q) => $q->where('is_active', true)->where('is_verified', true))
-            ->paginate(12);
+            ->whereHas('product', function ($q) use ($search) {
+                $q->where('is_active', true)->where('is_verified', true);
+                if ($search !== '') {
+                    $q->where(function ($sub) use ($search) {
+                        $sub->where('name', 'like', "%{$search}%")
+                            ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', "%{$search}%"));
+                    });
+                }
+            })
+            ->paginate(12)
+            ->withQueryString();
 
-        return view('shop-detail', compact('shop', 'listings'));
+        return view('shop-detail', compact('shop', 'listings', 'ratings', 'ratingBreakdown', 'search'));
+    }
+
+    public function rateShop(Request $request, Shop $shop): RedirectResponse
+    {
+        if (! $shop->is_active || ! $shop->is_verified) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'reviewer_name' => ['nullable', 'string', 'max:80'],
+            'comment' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        ShopRating::create([
+            'shop_id' => $shop->id,
+            'user_id' => $request->user()?->id,
+            'reviewer_name' => trim((string) ($validated['reviewer_name'] ?? '')) ?: ($request->user()?->name ?? 'Verified Customer'),
+            'rating' => (int) $validated['rating'],
+            'comment' => trim((string) ($validated['comment'] ?? '')) ?: null,
+        ]);
+
+        return redirect()
+            ->route('web.shop', $shop)
+            ->with('rating_success', 'Thank you! Your shop rating has been submitted.');
     }
 
     public function orders(): View

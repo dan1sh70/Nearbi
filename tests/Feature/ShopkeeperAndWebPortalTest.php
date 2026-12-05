@@ -179,4 +179,68 @@ class ShopkeeperAndWebPortalTest extends TestCase
         $this->actingAs($sk)->patch("/shopkeeper/orders/{$order->id}/status", ['status' => 'confirmed'])->assertRedirect();
         $this->assertEquals('confirmed', $order->fresh()->status);
     }
+
+    public function test_shop_detail_page_shows_products_and_allows_customer_rating(): void
+    {
+        $sk = User::create([
+            'name' => 'Shop Owner',
+            'email' => 'owner-rate@nearbi.com',
+            'password' => Hash::make('Pass1234'),
+            'role' => 'shopkeeper',
+        ]);
+        $shop = Shop::create([
+            'user_id' => $sk->id,
+            'name' => 'Koramangala Fresh Mart',
+            'slug' => 'koramangala-fresh-mart',
+            'address' => '80 Feet Road',
+            'city' => 'Bengaluru',
+            'latitude' => 12.9352,
+            'longitude' => 77.6245,
+            'is_verified' => true,
+            'is_active' => true,
+            'verification_status' => 'approved',
+        ]);
+        $cat = Category::create(['name' => 'Dairy', 'slug' => 'dairy-rate']);
+        $product = Product::withoutSyncingToSearch(fn () => Product::create([
+            'category_id' => $cat->id,
+            'name' => 'Fresh Paneer 200g',
+            'slug' => 'fresh-paneer-200g',
+            'is_verified' => true,
+            'is_active' => true,
+        ]));
+        ShopListing::create([
+            'shop_id' => $shop->id,
+            'product_id' => $product->id,
+            'price' => 95,
+            'discount_type' => 'none',
+            'discount_value' => 0,
+            'stock_quantity' => 10,
+            'stock_status' => 'in_stock',
+            'is_active' => true,
+        ]);
+
+        $this->get("/shops/{$shop->id}")
+            ->assertOk()
+            ->assertSee('Koramangala Fresh Mart')
+            ->assertSee('Fresh Paneer 200g')
+            ->assertSee('Rate Koramangala Fresh Mart');
+
+        $this->post("/shops/{$shop->id}/rate", [
+            'rating' => 5,
+            'reviewer_name' => 'Riya Verma',
+            'comment' => 'Great fresh stock and fast billing!',
+        ])->assertRedirect("/shops/{$shop->id}");
+
+        $this->assertDatabaseHas('shop_ratings', [
+            'shop_id' => $shop->id,
+            'reviewer_name' => 'Riya Verma',
+            'rating' => 5,
+        ]);
+
+        $this->get("/shops/{$shop->id}")
+            ->assertOk()
+            ->assertSee('5.0')
+            ->assertSee('Riya Verma')
+            ->assertSee('Great fresh stock and fast billing!');
+    }
 }

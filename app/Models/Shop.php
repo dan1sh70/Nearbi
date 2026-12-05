@@ -79,6 +79,11 @@ class Shop extends Model
         return $this->hasMany(ProductUploadJob::class);
     }
 
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(ShopRating::class)->latest();
+    }
+
     public function scopeActiveAndVerified(Builder $query): Builder
     {
         return $query->where('shops.is_active', true)
