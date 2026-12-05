@@ -124,9 +124,19 @@ class PortalController extends Controller
         $shop = $request->user()->shop;
         $ordersQuery = $shop ? $shop->orders() : null;
 
+        $productViews = $shop
+            ? (int) Product::whereHas('listings', fn ($q) => $q->where('shop_id', $shop->id)->where('is_active', true))->sum('views_count')
+            : 0;
+        $storeViews = $shop ? (int) $shop->views_count : 0;
+
         $stats = [
             'listings_count' => $shop ? $shop->listings()->count() : 0,
             'low_stock_count' => $shop ? $shop->listings()->where('stock_quantity', '<=', 3)->count() : 0,
+            'store_views' => $storeViews,
+            'product_views' => $productViews,
+            'total_views' => $storeViews + $productViews,
+            'ratings_count' => $shop ? $shop->ratings()->count() : 0,
+            'avg_rating' => $shop ? round((float) $shop->ratings()->avg('rating'), 1) : 0.0,
             'pending_orders' => $ordersQuery ? (clone $ordersQuery)->where('status', 'pending')->count() : 0,
             'completed_orders' => $ordersQuery ? (clone $ordersQuery)->where('status', 'completed')->count() : 0,
             'cancelled_orders' => $ordersQuery ? (clone $ordersQuery)->whereIn('status', ['cancelled', 'rejected'])->count() : 0,
@@ -139,7 +149,14 @@ class PortalController extends Controller
             : collect();
 
         $topListings = $shop
-            ? $shop->listings()->with('product')->where('is_active', true)->orderByDesc('stock_quantity')->limit(3)->get()
+            ? $shop->listings()
+                ->with('product')
+                ->where('is_active', true)
+                ->join('products', 'products.id', '=', 'shop_listings.product_id')
+                ->orderByDesc('products.views_count')
+                ->select('shop_listings.*')
+                ->limit(6)
+                ->get()
             : collect();
 
         return view('shopkeeper.dashboard', compact('shop', 'stats', 'recentOrders', 'topListings'));

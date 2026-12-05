@@ -8,7 +8,7 @@
         <p class="text-sm text-slate-500">Platform overview and pending actions</p>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <div class="text-xs font-medium text-slate-500 uppercase">Verified Shops</div>
             <div class="text-2xl font-bold text-slate-900 mt-1">{{ $stats['shops_verified'] }}</div>
@@ -20,13 +20,13 @@
             <div class="text-xs text-amber-600 mt-1">{{ $stats['products_unverified'] }} unverified proposals</div>
         </div>
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <div class="text-xs font-medium text-slate-500 uppercase">Active Listings</div>
-            <div class="text-2xl font-bold text-slate-900 mt-1">{{ $stats['listings_total'] }}</div>
-            <div class="text-xs text-slate-500 mt-1">{{ $stats['orders_total'] }} total orders</div>
+            <div class="text-xs font-medium text-slate-500 uppercase">Store Views</div>
+            <div class="text-2xl font-bold text-slate-900 mt-1">{{ number_format($stats['store_views_total']) }}</div>
+            <div class="text-xs text-emerald-600 mt-1">Across verified stores</div>
         </div>
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <div class="text-xs font-medium text-slate-500 uppercase">Users</div>
-            <div class="text-2xl font-bold text-slate-900 mt-1">{{ $stats['users_total'] }}</div>
+            <div class="text-xs font-medium text-slate-500 uppercase">Product Views</div>
+            <div class="text-2xl font-bold text-slate-900 mt-1">{{ number_format($stats['product_views_total']) }}</div>
             <div class="text-xs text-rose-600 mt-1">{{ $stats['searches_not_found'] }} zero-result searches</div>
         </div>
     </div>
@@ -77,6 +77,34 @@
                     @endforeach
                 </ul>
             @endif
+        </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-lg font-semibold text-slate-900 mb-4">Top Viewed Products</h2>
+            <ul class="divide-y divide-slate-100 text-sm">
+                @forelse ($topViewedProducts as $vp)
+                    <li class="py-2.5 flex items-center justify-between gap-3">
+                        <span class="font-medium text-slate-800 truncate">{{ $vp->name }}</span>
+                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 tabular-nums shrink-0">{{ number_format($vp->views_count) }} views</span>
+                    </li>
+                @empty
+                    <li class="py-4 text-slate-400 text-xs">No product views yet.</li>
+                @endforelse
+            </ul>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-lg font-semibold text-slate-900 mb-4">Top Viewed Stores</h2>
+            <ul class="divide-y divide-slate-100 text-sm">
+                @forelse ($topViewedShops as $vs)
+                    <li class="py-2.5 flex items-center justify-between gap-3">
+                        <span class="font-medium text-slate-800 truncate">{{ $vs->name }}</span>
+                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 tabular-nums shrink-0">{{ number_format($vs->views_count) }} views</span>
+                    </li>
+                @empty
+                    <li class="py-4 text-slate-400 text-xs">No store views yet.</li>
+                @endforelse
+            </ul>
         </div>
     </div>
 @endsection

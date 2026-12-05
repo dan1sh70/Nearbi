@@ -360,4 +360,72 @@ class ShopkeeperAndWebPortalTest extends TestCase
 
         $this->assertEquals(1, $utm->fresh()->clicks);
     }
+
+    public function test_product_views_and_store_views_analytics_track_and_render(): void
+    {
+        $sk = User::create([
+            'name' => 'Analytics Owner',
+            'email' => 'analytics-owner@nearbi.com',
+            'password' => Hash::make('Pass1234'),
+            'role' => 'shopkeeper',
+        ]);
+        $shop = Shop::create([
+            'user_id' => $sk->id,
+            'name' => 'HSR Corner Store',
+            'slug' => 'hsr-corner-store',
+            'address' => '27th Main Rd',
+            'city' => 'Bengaluru',
+            'latitude' => 12.9121,
+            'longitude' => 77.6446,
+            'is_verified' => true,
+            'is_active' => true,
+            'verification_status' => 'approved',
+        ]);
+        $cat = Category::create(['name' => 'Beverages', 'slug' => 'beverages-views']);
+        $product = Product::withoutSyncingToSearch(fn () => Product::create([
+            'category_id' => $cat->id,
+            'name' => 'Filter Coffee 200g',
+            'slug' => 'filter-coffee-200g',
+            'is_verified' => true,
+            'is_active' => true,
+        ]));
+        ShopListing::create([
+            'shop_id' => $shop->id,
+            'product_id' => $product->id,
+            'price' => 180,
+            'discount_type' => 'none',
+            'discount_value' => 0,
+            'stock_quantity' => 12,
+            'stock_status' => 'in_stock',
+            'is_active' => true,
+        ]);
+
+        $this->get('/products/filter-coffee-200g')->assertOk();
+        $this->get('/products/filter-coffee-200g')->assertOk();
+        $this->get('/shops/hsr-corner-store')->assertOk();
+
+        $this->assertEquals(2, $product->fresh()->views_count);
+        $this->assertEquals(1, $shop->fresh()->views_count);
+
+        $this->actingAs($sk)
+            ->get('/shopkeeper')
+            ->assertOk()
+            ->assertSee('Store views')
+            ->assertSee('Product views')
+            ->assertSee('Filter Coffee 200g');
+
+        $admin = User::create([
+            'name' => 'Views Admin',
+            'email' => 'views-admin@nearbi.com',
+            'password' => Hash::make('Admin@1234'),
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('Store Views')
+            ->assertSee('Product Views')
+            ->assertSee('HSR Corner Store');
+    }
 }

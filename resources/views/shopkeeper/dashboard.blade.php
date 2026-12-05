@@ -44,8 +44,34 @@
         </div>
 
         @if ($shop)
-            <!-- Row 1: 4 Minimal KPI Cards -->
+            <!-- Row 1: 4 Minimal KPI Cards (Store & Product Analytics) -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
+                        <i data-lucide="eye" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs text-slate-500 font-medium">Store views</div>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ number_format($stats['store_views']) }}</span>
+                            <span class="text-[11px] font-semibold text-emerald-600">Visits</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
+                        <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs text-slate-500 font-medium">Product views</div>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ number_format($stats['product_views']) }}</span>
+                            <span class="text-[11px] font-semibold text-blue-600">Catalog</span>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
                     <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
                         <i data-lucide="package" class="w-5 h-5"></i>
@@ -54,61 +80,35 @@
                         <div class="text-xs text-slate-500 font-medium">Total products</div>
                         <div class="flex items-baseline gap-2 mt-0.5">
                             <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['listings_count'] }}</span>
-                            <span class="text-[11px] font-semibold text-emerald-600">Active</span>
+                            <span class="text-[11px] font-semibold text-amber-600">{{ $stats['low_stock_count'] }} low stock</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
                     <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
-                        <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+                        <i data-lucide="star" class="w-5 h-5"></i>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-xs text-slate-500 font-medium">Completed order</div>
+                        <div class="text-xs text-slate-500 font-medium">Store rating</div>
                         <div class="flex items-baseline gap-2 mt-0.5">
-                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['completed_orders'] }}</span>
-                            <span class="text-[11px] font-semibold text-emerald-600">+{{ $stats['total_orders'] }} total</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
-                    <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
-                        <i data-lucide="x-circle" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-xs text-slate-500 font-medium">Canceled order</div>
-                        <div class="flex items-baseline gap-2 mt-0.5">
-                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['cancelled_orders'] }}</span>
-                            <span class="text-[11px] font-semibold text-rose-500">{{ $stats['low_stock_count'] }} low stock</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-[#F9FAFB] border border-slate-200/80 rounded-2xl p-4 flex items-center gap-3.5">
-                    <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-2xs">
-                        <i data-lucide="award" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-xs text-slate-500 font-medium">Pending orders</div>
-                        <div class="flex items-baseline gap-2 mt-0.5">
-                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['pending_orders'] }}</span>
-                            <span class="text-[11px] font-semibold text-amber-600">Action needed</span>
+                            <span class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['ratings_count'] > 0 ? number_format($stats['avg_rating'], 1) : '—' }}</span>
+                            <span class="text-[11px] font-semibold text-emerald-600">{{ $stats['ratings_count'] }} reviews</span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Row 2: Your Sales Report + Dual-Curve Chart -->
+            <!-- Row 2: Your Store & Product Views Analytics + Dual-Curve Chart -->
             <section x-data="{ range: '7d' }" class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Your sales report</h2>
-                        <p class="text-xs text-slate-500">Look at your local store sales &amp; pickup orders</p>
+                        <h2 class="text-base font-bold text-slate-900">Your store analytics</h2>
+                        <p class="text-xs text-slate-500">Track store page visits and product discovery views</p>
                     </div>
-                    <a href="{{ route('shopkeeper.orders') }}"
+                    <a href="{{ route('shopkeeper.listings') }}"
                        class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                        Total Sales →
+                        Manage Products →
                     </a>
                 </div>
 
@@ -116,11 +116,11 @@
                     <div class="lg:col-span-4 space-y-5">
                         <div>
                             <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums">
-                                ₹{{ number_format($stats['total_revenue'], 2) }}
+                                {{ number_format($stats['total_views']) }} <span class="text-lg font-semibold text-slate-500">Views</span>
                             </div>
                             <div class="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
                                 <span class="w-4 h-4 rounded-full bg-emerald-100 flex items-center justify-center text-[10px]">↑</span>
-                                <span>{{ $stats['total_orders'] }} orders · {{ $stats['listings_count'] }} live items</span>
+                                <span>{{ number_format($stats['store_views']) }} store · {{ number_format($stats['product_views']) }} product views</span>
                             </div>
                         </div>
 
@@ -159,10 +159,10 @@
                             <div class="hidden sm:block absolute top-2 left-[55%] bg-[#131926] text-white rounded-xl px-3.5 py-2.5 shadow-lg text-[11px] space-y-1">
                                 <div class="font-semibold text-slate-200">{{ now()->format('d M Y') }}</div>
                                 <div class="text-slate-300 border-l-2 border-blue-400 pl-2">
-                                    <strong class="text-white">{{ $stats['total_orders'] }}</strong> Orders
+                                    <strong class="text-white">{{ number_format($stats['store_views']) }}</strong> Store Views
                                 </div>
                                 <div class="text-slate-300 border-l-2 border-amber-400 pl-2">
-                                    <strong class="text-white">{{ $stats['listings_count'] }}</strong> Products
+                                    <strong class="text-white">{{ number_format($stats['product_views']) }}</strong> Product Views
                                 </div>
                             </div>
                         </div>
@@ -175,19 +175,19 @@
                 </div>
             </section>
 
-            <!-- Row 3: Last Transactions + Congratulations Top Products Card -->
+            <!-- Row 3: Top Viewed Products Analytics + Congratulations Showcase -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5" x-data="{ txSearch: '' }">
-                <!-- Left: Last Transaction Table (7 cols) -->
+                <!-- Left: Top Viewed Products Table (7 cols) -->
                 <section class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col gap-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <h2 class="text-base font-bold text-slate-900">Last transaction</h2>
+                        <h2 class="text-base font-bold text-slate-900">Product Views Analytics</h2>
                         <div class="flex items-center gap-2">
                             <div class="flex items-center h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 gap-2">
                                 <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400"></i>
-                                <input type="search" x-model="txSearch" placeholder="Search order..."
+                                <input type="search" x-model="txSearch" placeholder="Search product..."
                                        class="border-0 bg-transparent p-0 text-xs text-slate-800 placeholder:text-slate-400 focus:ring-0 focus:outline-none w-32 sm:w-40">
                             </div>
-                            <a href="{{ route('shopkeeper.orders') }}"
+                            <a href="{{ route('shopkeeper.listings') }}"
                                class="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center">
                                 View All
                             </a>
@@ -198,35 +198,33 @@
                         <table class="w-full text-left text-xs">
                             <thead>
                                 <tr class="border-b border-slate-200 text-slate-400 font-medium">
-                                    <th class="py-2.5 pr-3">Order ID</th>
-                                    <th class="py-2.5 pr-3">Customer / Item</th>
-                                    <th class="py-2.5 pr-3">Date</th>
+                                    <th class="py-2.5 pr-3">Product</th>
                                     <th class="py-2.5 pr-3">Price</th>
-                                    <th class="py-2.5 text-right">Status</th>
+                                    <th class="py-2.5 pr-3">Stock</th>
+                                    <th class="py-2.5 text-right">Product Views</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
-                                @forelse ($recentOrders as $order)
+                                @forelse ($topListings as $item)
                                     @php
-                                        $firstItem = $order->items->first()?->product?->name ?? ($order->customer?->name ?? 'Store Order');
+                                        $pName = $item->product?->name ?? 'Product';
                                     @endphp
-                                    <tr x-show="txSearch.trim() === '' || '{{ strtolower($order->order_number . ' ' . $firstItem) }}'.includes(txSearch.toLowerCase())"
+                                    <tr x-show="txSearch.trim() === '' || '{{ strtolower($pName) }}'.includes(txSearch.toLowerCase())"
                                         class="hover:bg-slate-50/80 transition">
-                                        <td class="py-3 pr-3 font-mono font-semibold text-slate-700">#{{ $order->order_number }}</td>
-                                        <td class="py-3 pr-3 font-medium text-slate-900 max-w-[160px] truncate">{{ $firstItem }}</td>
-                                        <td class="py-3 pr-3 text-slate-500 whitespace-nowrap">{{ $order->created_at->format('d/m/Y') }}</td>
-                                        <td class="py-3 pr-3 font-bold text-slate-900 tabular-nums">₹{{ number_format((float) $order->total_amount, 0) }}</td>
+                                        <td class="py-3 pr-3 font-semibold text-slate-900 max-w-[200px] truncate">{{ $pName }}</td>
+                                        <td class="py-3 pr-3 font-bold text-slate-900 tabular-nums">₹{{ number_format((float) $item->discounted_price, 0) }}</td>
+                                        <td class="py-3 pr-3 text-slate-600 tabular-nums">{{ $item->stock_quantity }}</td>
                                         <td class="py-3 text-right">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize
-                                                {{ $order->status === 'completed' ? 'bg-emerald-50 text-emerald-700' : ($order->status === 'pending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700') }}">
-                                                {{ str_replace('_', ' ', $order->status) }}
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold tabular-nums">
+                                                <i data-lucide="eye" class="w-3 h-3"></i>
+                                                <span>{{ number_format((int) ($item->product?->views_count ?? 0)) }}</span>
                                             </span>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="py-8 text-center text-slate-400">
-                                            No orders yet. Once customers reserve items from your store, they will appear here.
+                                        <td colspan="4" class="py-8 text-center text-slate-400">
+                                            No active products yet. Add listings to start tracking product views.
                                         </td>
                                     </tr>
                                 @endforelse
@@ -236,12 +234,12 @@
                 </section>
 
                 <!-- Right: Top Products Showcase Card (5 cols) -->
-                <section x-data="{ idx: 0, total: {{ max(1, $topListings->count()) }} }"
+                <section x-data="{ idx: 0, total: {{ max(1, $topListings->take(3)->count()) }} }"
                          class="lg:col-span-5 rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between gap-4"
                          style="background: linear-gradient(145deg, #F3F6FF 0%, #FFFFFF 55%, #FFF5EE 100%);">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Congratulations! 🎉</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Your top in-stock products ready for local buyers</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Your most viewed products by nearby shoppers</p>
                     </div>
 
                     @if ($topListings->isNotEmpty())
@@ -252,7 +250,7 @@
                             </button>
 
                             <div class="flex-1 px-4">
-                                @foreach ($topListings as $i => $item)
+                                @foreach ($topListings->take(3) as $i => $item)
                                     <div x-show="idx === {{ $i }}" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 text-center space-y-2">
                                         <div class="aspect-[4/3] rounded-xl bg-[#F8F5F0] overflow-hidden flex items-center justify-center">
                                             @if ($item->product?->images[0] ?? null)
@@ -263,7 +261,7 @@
                                         </div>
                                         <div class="text-xs font-bold text-slate-900 truncate">{{ $item->product?->name }}</div>
                                         <div class="text-[11px] text-slate-500">
-                                            ₹{{ number_format((float) $item->discounted_price, 0) }} · {{ $item->stock_quantity }} in stock
+                                            {{ number_format((int) ($item->product?->views_count ?? 0)) }} views · ₹{{ number_format((float) $item->discounted_price, 0) }}
                                         </div>
                                     </div>
                                 @endforeach

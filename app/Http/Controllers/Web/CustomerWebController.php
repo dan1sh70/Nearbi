@@ -138,6 +138,7 @@ class CustomerWebController extends Controller
             abort(404);
         }
 
+        $product->increment('views_count');
         $product->load(['brand', 'category']);
         $loc = $this->activeLocation($request);
         $lat = $loc['lat'];
@@ -159,6 +160,7 @@ class CustomerWebController extends Controller
             abort(404);
         }
 
+        $shop->increment('views_count');
         $shop->loadCount('ratings')->loadAvg('ratings', 'rating');
         $rawBreakdown = $shop->ratings()
             ->selectRaw('rating, count(*) as aggregate')

@@ -26,7 +26,12 @@ class DashboardController extends Controller
             'listings_total' => ShopListing::count(),
             'orders_total' => Order::count(),
             'searches_not_found' => SearchLog::where('results_count', 0)->count(),
+            'product_views_total' => (int) Product::sum('views_count'),
+            'store_views_total' => (int) Shop::sum('views_count'),
         ];
+
+        $topViewedProducts = Product::where('is_active', true)->orderByDesc('views_count')->limit(5)->get();
+        $topViewedShops = Shop::activeAndVerified()->orderByDesc('views_count')->limit(5)->get();
 
         $pendingShops = Shop::with('user')
             ->where('verification_status', 'pending')
@@ -41,7 +46,7 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'pendingShops', 'topMisses'));
+        return view('admin.dashboard', compact('stats', 'pendingShops', 'topMisses', 'topViewedProducts', 'topViewedShops'));
     }
 
     public function searchInsights(Request $request): View
