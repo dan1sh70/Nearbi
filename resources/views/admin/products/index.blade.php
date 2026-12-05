@@ -42,7 +42,8 @@
                     <option value="{{ $brand->id }}">{{ $brand->name }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Save Product</button>
+            <input type="text" name="image_url" placeholder="Product Image URL (https://...)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            <button type="submit" class="md:col-span-3 px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Save Product</button>
         </form>
     </div>
 
@@ -60,9 +61,14 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($products as $product)
                     <tr x-data="{ merging: false, editing: false }">
-                        <td class="px-4 py-3">
-                            <div class="font-medium text-slate-900">{{ $product->name }}</div>
-                            <div class="text-xs text-slate-500">{{ $product->unit }}</div>
+                        <td class="px-4 py-3 flex items-center gap-3">
+                            @if ($product->images[0] ?? null)
+                                <img src="{{ $product->images[0] }}" alt="" class="w-10 h-10 rounded object-cover border border-slate-200 shrink-0">
+                            @endif
+                            <div>
+                                <div class="font-medium text-slate-900">{{ $product->name }}</div>
+                                <div class="text-xs text-slate-500">{{ $product->unit }}</div>
+                            </div>
                         </td>
                         <td class="px-4 py-3 text-slate-700">
                             <div>{{ $product->category?->name }}</div>
@@ -119,6 +125,7 @@
                                             <option value="{{ $brand->id }}" @selected($product->brand_id === $brand->id)>{{ $brand->name }}</option>
                                         @endforeach
                                     </select>
+                                    <input type="text" name="image_url" value="{{ $product->images[0] ?? '' }}" placeholder="Image URL" class="col-span-2 md:col-span-5 px-2 py-1 text-xs border border-slate-300 rounded">
                                     <button type="submit" class="px-2.5 py-1 text-xs bg-blue-600 text-white rounded">Save</button>
                                 </form>
                             </div>
