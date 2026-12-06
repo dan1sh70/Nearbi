@@ -3,12 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="login-url" content="{{ route('admin.login') }}">
     <title>@yield('title', 'Nearbi Admin')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    @if (file_exists(public_path('build/manifest.json')))
+        @vite(['resources/js/app.js'])
+    @endif
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.x.x/dist/cdn.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen lg:h-screen lg:overflow-hidden flex">
     <aside class="w-64 lg:h-full bg-[#172337] text-slate-100 flex-shrink-0 flex flex-col">
@@ -72,23 +81,33 @@
     </aside>
 
     <main class="flex-1 p-8 overflow-y-auto">
-        @if (session('success'))
-            <div class="mb-6 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-                {{ session('success') }}
-            </div>
-        @endif
+        <div x-data="{ offline: typeof navigator !== 'undefined' ? !navigator.onLine : false }"
+             @online.window="offline = false"
+             @offline.window="offline = true"
+             x-show="offline"
+             x-cloak
+             style="display: none;"
+             role="status"
+             class="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-sm font-medium">
+            You're offline. Changes will not be saved until your connection returns.
+        </div>
 
-        @if ($errors->any())
-            <div class="mb-6 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">
-                <ul class="list-disc pl-5 space-y-1">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+        <x-toast-stack />
 
         @yield('content')
     </main>
+
+    <script>
+        document.addEventListener('alpine:initialized', () => {
+            const toast = window.Alpine?.store('toast');
+            if (!toast) return;
+            @if (session('success'))
+                toast.success(@js(session('success')));
+            @endif
+            @if ($errors->any())
+                toast.error(@js($errors->first()));
+            @endif
+        });
+    </script>
 </body>
 </html>

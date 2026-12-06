@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponse;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    use ApiResponse;
     public function index(Request $request): View
     {
         $users = User::query()
@@ -24,25 +27,37 @@ class UserController extends Controller
         return view('admin.users.index', compact('users'));
     }
 
-    public function toggleActive(User $user): RedirectResponse
+    public function toggleActive(Request $request, User $user): JsonResponse|RedirectResponse
     {
         if ($user->id === auth()->id()) {
-            return back()->withErrors(['user' => 'You cannot deactivate your own account.']);
+            return $this->errorResponse($request, 'You cannot deactivate your own account.', 422, [
+                'user' => ['You cannot deactivate your own account.'],
+            ]);
         }
 
         $user->update(['is_active' => ! $user->is_active]);
+        $msg = $user->is_active
+            ? __('messages.admin.user_toggled_on', ['name' => $user->name])
+            : __('messages.admin.user_toggled_off', ['name' => $user->name]);
 
-        return back()->with('success', "User \"{$user->name}\" status updated.");
+        return $this->successResponse($request, $msg, [
+            'id' => $user->id,
+            'is_active' => (bool) $user->is_active,
+        ]);
     }
 
-    public function destroy(User $user): RedirectResponse
+    public function destroy(Request $request, User $user): JsonResponse|RedirectResponse
     {
         if ($user->isAdmin()) {
-            return back()->withErrors(['user' => 'Cannot delete admin user.']);
+            return $this->errorResponse($request, 'Cannot delete admin user.', 403, [
+                'user' => ['Cannot delete admin user.'],
+            ]);
         }
 
+        $id = $user->id;
+        $name = $user->name;
         $user->delete();
 
-        return back()->with('success', 'User deleted.');
+        return $this->successResponse($request, __('messages.admin.user_deleted', ['name' => $name]), ['id' => $id]);
     }
 }

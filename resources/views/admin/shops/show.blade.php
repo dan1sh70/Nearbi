@@ -12,16 +12,25 @@
             <h1 class="text-2xl font-bold text-slate-900 mt-1">{{ $shop->name }}</h1>
             <p class="text-sm text-slate-500">{{ $shop->address }}, {{ $shop->city }} {{ $shop->pincode }}</p>
         </div>
-        <div class="flex items-center gap-2">
-            @if ($shop->verification_status !== 'approved')
-                <form method="POST" action="{{ route('admin.shops.approve', $shop) }}">
-                    @csrf
-                    @method('PATCH')
-                    <button type="submit" class="px-3.5 py-2 text-sm font-medium bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">
-                        Approve Shop
-                    </button>
-                </form>
-            @endif
+        <div class="flex items-center gap-2"
+             x-data="{ approved: @js($shop->verification_status === 'approved'), busy: false }">
+            <form x-show="!approved" method="POST" action="{{ route('admin.shops.approve', $shop) }}"
+                  @submit.prevent="
+                      if (busy) return;
+                      busy = true;
+                      const res = await window.http.patch($el.action);
+                      busy = false;
+                      if (!res.ok) { $store.toast.error(res.message); return; }
+                      approved = true;
+                      $store.toast.success(res.message);
+                  ">
+                @csrf
+                @method('PATCH')
+                <button type="submit" :disabled="busy"
+                        class="px-3.5 py-2 text-sm font-medium bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 disabled:opacity-50">
+                    <span x-text="busy ? 'Approving...' : 'Approve Shop'"></span>
+                </button>
+            </form>
             <a href="{{ $shop->directions_url }}" target="_blank" class="px-3.5 py-2 text-sm font-medium bg-slate-900 text-white rounded-xl hover:bg-slate-800">
                 Directions ↗
             </a>

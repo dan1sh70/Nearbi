@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponse;
 use App\Jobs\SyncProductToSearch;
 use App\Models\Brand;
 use App\Models\CartItem;
@@ -10,6 +11,7 @@ use App\Models\Category;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ShopListing;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -19,6 +21,7 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
+    use ApiResponse;
     public function index(Request $request): View
     {
         $products = Product::with(['category', 'brand'])
@@ -36,7 +39,7 @@ class ProductController extends Controller
         return view('admin.products.index', compact('products', 'categories', 'brands', 'allProducts'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
@@ -73,10 +76,12 @@ class ProductController extends Controller
         Cache::increment('nearbi_search_version');
         SyncProductToSearch::dispatch($product->id);
 
-        return back()->with('success', "Product \"{$product->name}\" added.");
+        return $this->successResponse($request, __('messages.admin.product_created', ['name' => $product->name]), [
+            'product' => $product->load(['category:id,name', 'brand:id,name']),
+        ], 201);
     }
 
-    public function update(Request $request, Product $product): RedirectResponse
+    public function update(Request $request, Product $product): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
@@ -102,19 +107,24 @@ class ProductController extends Controller
         Cache::increment('nearbi_search_version');
         SyncProductToSearch::dispatch($product->id);
 
-        return back()->with('success', "Product \"{$product->name}\" updated.");
+        return $this->successResponse($request, __('messages.admin.product_updated', ['name' => $product->name]), [
+            'product' => $product->fresh()->load(['category:id,name', 'brand:id,name']),
+        ]);
     }
 
-    public function verify(Product $product): RedirectResponse
+    public function verify(Request $request, Product $product): JsonResponse|RedirectResponse
     {
         Product::withoutSyncingToSearch(fn () => $product->update(['is_verified' => true]));
         Cache::increment('nearbi_search_version');
         SyncProductToSearch::dispatch($product->id);
 
-        return back()->with('success', "Product \"{$product->name}\" verified.");
+        return $this->successResponse($request, __('messages.admin.product_verified', ['name' => $product->name]), [
+            'id' => $product->id,
+            'is_verified' => true,
+        ]);
     }
 
-    public function merge(Request $request, Product $source): RedirectResponse
+    public function merge(Request $request, Product $source): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'target_product_id' => ['required', 'integer', 'exists:products,id', 'different:' . $source->id],
@@ -140,17 +150,23 @@ class ProductController extends Controller
             Product::withoutSyncingToSearch(fn () => $source->delete());
         });
 
+        $sourceId = $source->id;
         Cache::increment('nearbi_search_version');
         SyncProductToSearch::dispatch($target->id);
 
-        return back()->with('success', "Merged duplicate into \"{$target->name}\".");
+        return $this->successResponse($request, __('messages.admin.product_merged'), [
+            'removed_id' => $sourceId,
+            'target_id' => $target->id,
+        ]);
     }
 
-    public function destroy(Product $product): RedirectResponse
+    public function destroy(Request $request, Product $product): JsonResponse|RedirectResponse
     {
+        $id = $product->id;
+        $name = $product->name;
         Product::withoutSyncingToSearch(fn () => $product->delete());
         Cache::increment('nearbi_search_version');
 
-        return back()->with('success', 'Product deleted.');
+        return $this->successResponse($request, __('messages.admin.product_deleted', ['name' => $name]), ['id' => $id]);
     }
 }

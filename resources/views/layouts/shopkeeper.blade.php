@@ -3,14 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="login-url" content="{{ route('shopkeeper.login') }}">
     <title>@yield('title', 'Nearbi Seller Hub')</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/nearbi-logo.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    @if (file_exists(public_path('build/manifest.json')))
+        @vite(['resources/js/app.js'])
+    @endif
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.x.x/dist/cdn.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <style>body { font-family: 'Inter', system-ui, sans-serif; }</style>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
 <body class="bg-[#FFFFFF] text-slate-900 min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row" x-data="{ mobileNavOpen: false }">
 
@@ -140,21 +149,19 @@
 
     <!-- Main Workspace -->
     <main class="flex-1 bg-[#F1F3F6] p-4 sm:p-6 lg:p-8 overflow-y-auto">
-        @if (session('success') || session('status'))
-            <div class="mb-5 p-3.5 rounded-[4px] bg-[#E8F5E9] border border-[#388E3C]/30 text-[#388E3C] text-xs sm:text-sm font-medium">
-                {{ session('success') ?? session('status') }}
-            </div>
-        @endif
+        <!-- Persistent Offline Banner -->
+        <div x-data="{ offline: typeof navigator !== 'undefined' ? !navigator.onLine : false }"
+             @online.window="offline = false"
+             @offline.window="offline = true"
+             x-show="offline"
+             x-cloak
+             style="display: none;"
+             role="status"
+             class="mb-4 p-3 rounded-[4px] bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-medium">
+            You're offline. Changes will not be saved until your connection returns.
+        </div>
 
-        @if ($errors->any())
-            <div class="mb-5 p-3.5 rounded-[4px] bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm">
-                <ul class="list-disc pl-5 space-y-1">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+        <x-toast-stack />
 
         @yield('content')
     </main>
@@ -162,6 +169,17 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) lucide.createIcons();
+        });
+
+        document.addEventListener('alpine:initialized', () => {
+            const toast = window.Alpine?.store('toast');
+            if (!toast) return;
+            @if (session('success') || session('status'))
+                toast.success(@js(session('success') ?? session('status')));
+            @endif
+            @if ($errors->any())
+                toast.error(@js($errors->first()));
+            @endif
         });
 
         window.shareNearbiShop = async function (url, shopName, btnEl) {
@@ -178,6 +196,7 @@
 
             try {
                 await navigator.clipboard?.writeText(url);
+                window.Alpine?.store('toast')?.success('Shop link copied to clipboard.');
                 if (btnEl) {
                     const label = btnEl.querySelector('span') || btnEl;
                     const prev = label.textContent;
@@ -185,7 +204,7 @@
                     setTimeout(() => { label.textContent = prev; }, 1800);
                 }
             } catch (_) {
-                window.prompt('Copy your shop link:', url);
+                window.Alpine?.store('toast')?.info('Share link: ' + url);
             }
         };
     </script>

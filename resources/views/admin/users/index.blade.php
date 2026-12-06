@@ -35,7 +35,40 @@
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse ($users as $user)
-                    <tr>
+                    <tr x-data="{
+                            isActive: @js((bool) $user->is_active),
+                            busy: false,
+                            async toggleUser() {
+                                if (this.busy) return;
+                                const prev = this.isActive;
+                                this.isActive = !prev;
+                                this.busy = true;
+                                const res = await window.http.patch(@js(route('admin.users.toggle-active', $user)));
+                                this.busy = false;
+                                if (!res.ok) {
+                                    this.isActive = prev;
+                                    $store.toast.error(res.message);
+                                    return;
+                                }
+                                $store.toast.success(res.message);
+                            },
+                            async deleteUser() {
+                                if (this.busy) return;
+                                const ok = await $store.confirm.ask({
+                                    title: 'Delete user account?',
+                                    message: 'Permanently delete {{ addslashes($user->name) }} ({{ $user->email }})? This cannot be undone.',
+                                    confirmLabel: 'Delete User',
+                                    tone: 'danger'
+                                });
+                                if (!ok) return;
+                                this.busy = true;
+                                const res = await window.http.delete(@js(route('admin.users.destroy', $user)));
+                                this.busy = false;
+                                if (!res.ok) { $store.toast.error(res.message); return; }
+                                $el.remove();
+                                $store.toast.success(res.message);
+                            }
+                        }">
                         <td class="px-4 py-3">
                             <div class="font-medium text-slate-900">{{ $user->name }}</div>
                             <div class="text-xs text-slate-500">{{ $user->email }}</div>
@@ -47,25 +80,25 @@
                             </span>
                         </td>
                         <td class="px-4 py-3">
-                            @if ($user->is_active)
-                                <span class="px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800">Active</span>
-                            @else
-                                <span class="px-2 py-0.5 text-xs rounded-full bg-rose-100 text-rose-800">Disabled</span>
-                            @endif
+                            <span :class="isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                                  class="px-2 py-0.5 text-xs rounded-full"
+                                  x-text="isActive ? 'Active' : 'Disabled'"></span>
                         </td>
                         <td class="px-4 py-3 text-right space-x-2">
-                            <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}" class="inline">
+                            <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}"
+                                  @submit.prevent="toggleUser()" class="inline">
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit" class="px-2.5 py-1 text-xs bg-slate-100 text-slate-700 rounded hover:bg-slate-200">
-                                    {{ $user->is_active ? 'Deactivate' : 'Activate' }}
-                                </button>
+                                <button type="submit" :disabled="busy"
+                                        class="px-2.5 py-1 text-xs bg-slate-100 text-slate-700 rounded hover:bg-slate-200 disabled:opacity-50"
+                                        x-text="isActive ? 'Deactivate' : 'Activate'"></button>
                             </form>
                             @if (! $user->isAdmin())
-                                <form method="POST" action="{{ route('admin.users.destroy', $user) }}" class="inline">
+                                <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
+                                      @submit.prevent="deleteUser()" class="inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="px-2.5 py-1 text-xs bg-rose-50 text-rose-700 rounded hover:bg-rose-100">Delete</button>
+                                    <button type="submit" :disabled="busy" class="px-2.5 py-1 text-xs bg-rose-50 text-rose-700 rounded hover:bg-rose-100 disabled:opacity-50">Delete</button>
                                 </form>
                             @endif
                         </td>

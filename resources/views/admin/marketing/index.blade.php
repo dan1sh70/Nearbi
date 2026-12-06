@@ -12,7 +12,10 @@
         <!-- BANNERS -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
             <h2 class="text-lg font-semibold text-slate-900 mb-4">Carousel Banners</h2>
-            <form method="POST" action="{{ route('admin.banners.store') }}" class="grid grid-cols-2 gap-3 mb-6 text-sm">
+            <form method="POST" action="{{ route('admin.banners.store') }}"
+                  x-data="ajaxForm({ resetOnSuccess: true })"
+                  @submit.prevent="submit($event)"
+                  class="grid grid-cols-2 gap-3 mb-6 text-sm">
                 @csrf
                 <input type="text" name="title" placeholder="Banner Title" required class="col-span-2 px-3 py-2 border border-slate-300 rounded-lg">
                 <input type="text" name="subtitle" placeholder="Subtitle" class="col-span-2 px-3 py-2 border border-slate-300 rounded-lg">
@@ -39,15 +42,31 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <form method="POST" action="{{ route('admin.banners.toggle', $banner) }}">
+                            <form method="POST" action="{{ route('admin.banners.toggle', $banner) }}"
+                                  x-data="toggleSwitch({ url: @js(route('admin.banners.toggle', $banner)), initial: @js((bool) $banner->is_active) })"
+                                  @submit.prevent="toggle()">
                                 @csrf @method('PATCH')
-                                <button type="submit" class="px-2 py-1 text-xs rounded {{ $banner->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
-                                    {{ $banner->is_active ? 'Active' : 'Hidden' }}
+                                <button type="submit" :disabled="busy"
+                                        :class="value ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'"
+                                        class="px-2 py-1 text-xs rounded disabled:opacity-50"
+                                        x-text="value ? 'Active' : 'Hidden'">
                                 </button>
                             </form>
-                            <form method="POST" action="{{ route('admin.banners.destroy', $banner) }}">
+                            <form method="POST" action="{{ route('admin.banners.destroy', $banner) }}"
+                                  x-data="{ deleting: false }"
+                                  @submit.prevent="
+                                      if (deleting) return;
+                                      const ok = await $store.confirm.ask({ title: 'Delete banner?', message: 'Remove this banner from the home page?', confirmLabel: 'Delete', tone: 'danger' });
+                                      if (!ok) return;
+                                      deleting = true;
+                                      const res = await window.http.delete($el.action);
+                                      deleting = false;
+                                      if (!res.ok) { $store.toast.error(res.message); return; }
+                                      $el.closest('.p-3').remove();
+                                      $store.toast.success(res.message);
+                                  ">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="text-xs text-rose-600 hover:underline">Delete</button>
+                                <button type="submit" :disabled="deleting" class="text-xs text-rose-600 hover:underline disabled:opacity-50">Delete</button>
                             </form>
                         </div>
                     </div>
@@ -58,7 +77,10 @@
         <!-- ADS -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
             <h2 class="text-lg font-semibold text-slate-900 mb-4">Product Row Side Ads (2 Cols)</h2>
-            <form method="POST" action="{{ route('admin.ads.store') }}" class="grid grid-cols-2 gap-3 mb-6 text-sm">
+            <form method="POST" action="{{ route('admin.ads.store') }}"
+                  x-data="ajaxForm({ resetOnSuccess: true })"
+                  @submit.prevent="submit($event)"
+                  class="grid grid-cols-2 gap-3 mb-6 text-sm">
                 @csrf
                 <input type="text" name="title" placeholder="Ad Title" required class="col-span-2 px-3 py-2 border border-slate-300 rounded-lg">
                 <input type="text" name="subtitle" placeholder="Subtitle / Offer" class="col-span-2 px-3 py-2 border border-slate-300 rounded-lg">
@@ -88,15 +110,31 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <form method="POST" action="{{ route('admin.ads.toggle', $ad) }}">
+                            <form method="POST" action="{{ route('admin.ads.toggle', $ad) }}"
+                                  x-data="toggleSwitch({ url: @js(route('admin.ads.toggle', $ad)), initial: @js((bool) $ad->is_active) })"
+                                  @submit.prevent="toggle()">
                                 @csrf @method('PATCH')
-                                <button type="submit" class="px-2 py-1 text-xs rounded {{ $ad->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
-                                    {{ $ad->is_active ? 'Active' : 'Hidden' }}
+                                <button type="submit" :disabled="busy"
+                                        :class="value ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'"
+                                        class="px-2 py-1 text-xs rounded disabled:opacity-50"
+                                        x-text="value ? 'Active' : 'Hidden'">
                                 </button>
                             </form>
-                            <form method="POST" action="{{ route('admin.ads.destroy', $ad) }}">
+                            <form method="POST" action="{{ route('admin.ads.destroy', $ad) }}"
+                                  x-data="{ deleting: false }"
+                                  @submit.prevent="
+                                      if (deleting) return;
+                                      const ok = await $store.confirm.ask({ title: 'Delete ad?', message: 'Remove this sponsored ad?', confirmLabel: 'Delete', tone: 'danger' });
+                                      if (!ok) return;
+                                      deleting = true;
+                                      const res = await window.http.delete($el.action);
+                                      deleting = false;
+                                      if (!res.ok) { $store.toast.error(res.message); return; }
+                                      $el.closest('.p-3').remove();
+                                      $store.toast.success(res.message);
+                                  ">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="text-xs text-rose-600 hover:underline">Delete</button>
+                                <button type="submit" :disabled="deleting" class="text-xs text-rose-600 hover:underline disabled:opacity-50">Delete</button>
                             </form>
                         </div>
                     </div>

@@ -40,7 +40,10 @@
                  }">
             <h2 class="text-lg font-semibold text-slate-900 mb-4">Create UTM Tracking Link</h2>
 
-            <form method="POST" action="{{ route('admin.utm.store') }}" class="space-y-4 text-sm">
+            <form method="POST" action="{{ route('admin.utm.store') }}"
+                  x-data="ajaxForm({ resetOnSuccess: true })"
+                  @submit.prevent="submit($event)"
+                  class="space-y-4 text-sm">
                 @csrf
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Campaign Label</label>
@@ -136,25 +139,41 @@
                                     {{ number_format($utm->clicks) }}
                                 </td>
                                 <td class="px-4 py-3">
-                                    <form method="POST" action="{{ route('admin.utm.toggle', $utm) }}">
+                                    <form method="POST" action="{{ route('admin.utm.toggle', $utm) }}"
+                                          x-data="toggleSwitch({ url: @js(route('admin.utm.toggle', $utm)), initial: @js((bool) $utm->is_active) })"
+                                          @submit.prevent="toggle()">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit"
-                                                class="px-2.5 py-1 rounded-full text-[11px] font-semibold {{ $utm->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600' }}">
-                                            {{ $utm->is_active ? 'Active' : 'Paused' }}
+                                        <button type="submit" :disabled="busy"
+                                                :class="value ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'"
+                                                class="px-2.5 py-1 rounded-full text-[11px] font-semibold disabled:opacity-50"
+                                                x-text="value ? 'Active' : 'Paused'">
                                         </button>
                                     </form>
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
                                     <button type="button"
-                                            onclick="navigator.clipboard?.writeText(@js($utm->full_url)); this.textContent='Copied!'; setTimeout(() => this.textContent='Copy URL', 1500);"
+                                            onclick="navigator.clipboard?.writeText(@js($utm->full_url)); window.Alpine?.store('toast')?.success('Campaign URL copied.');"
                                             class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">
                                         Copy URL
                                     </button>
-                                    <form method="POST" action="{{ route('admin.utm.destroy', $utm) }}" class="inline">
+                                    <form method="POST" action="{{ route('admin.utm.destroy', $utm) }}"
+                                          x-data="{ deleting: false }"
+                                          @submit.prevent="
+                                              if (deleting) return;
+                                              const ok = await $store.confirm.ask({ title: 'Delete UTM link?', message: 'Delete {{ addslashes($utm->name) }}?', confirmLabel: 'Delete', tone: 'danger' });
+                                              if (!ok) return;
+                                              deleting = true;
+                                              const res = await window.http.delete($el.action);
+                                              deleting = false;
+                                              if (!res.ok) { $store.toast.error(res.message); return; }
+                                              $el.closest('tr').remove();
+                                              $store.toast.success(res.message);
+                                          "
+                                          class="inline">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-rose-600 hover:underline font-semibold">Delete</button>
+                                        <button type="submit" :disabled="deleting" class="text-rose-600 hover:underline font-semibold disabled:opacity-50">Delete</button>
                                     </form>
                                 </td>
                             </tr>

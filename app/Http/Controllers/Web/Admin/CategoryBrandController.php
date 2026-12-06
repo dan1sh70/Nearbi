@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponse;
 use App\Models\Brand;
 use App\Models\Category;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -12,6 +14,7 @@ use Illuminate\View\View;
 
 class CategoryBrandController extends Controller
 {
+    use ApiResponse;
     public function index(): View
     {
         $categories = Category::with('children')->whereNull('parent_id')->orderBy('sort_order')->get();
@@ -20,7 +23,7 @@ class CategoryBrandController extends Controller
         return view('admin.categories.index', compact('categories', 'brands'));
     }
 
-    public function storeCategory(Request $request): RedirectResponse
+    public function storeCategory(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -37,19 +40,23 @@ class CategoryBrandController extends Controller
             $i++;
         }
 
-        Category::create([...$data, 'slug' => $slug]);
+        $category = Category::create([...$data, 'slug' => $slug]);
 
-        return back()->with('success', 'Category created.');
+        return $this->successResponse($request, __('messages.admin.category_created', ['name' => $category->name]), [
+            'category' => $category,
+        ], 201);
     }
 
-    public function destroyCategory(Category $category): RedirectResponse
+    public function destroyCategory(Request $request, Category $category): JsonResponse|RedirectResponse
     {
+        $id = $category->id;
+        $name = $category->name;
         $category->delete();
 
-        return back()->with('success', 'Category deleted.');
+        return $this->successResponse($request, __('messages.admin.category_deleted', ['name' => $name]), ['id' => $id]);
     }
 
-    public function storeBrand(Request $request): RedirectResponse
+    public function storeBrand(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -63,15 +70,19 @@ class CategoryBrandController extends Controller
             $i++;
         }
 
-        Brand::create(['name' => $data['name'], 'slug' => $slug]);
+        $brand = Brand::create(['name' => $data['name'], 'slug' => $slug]);
 
-        return back()->with('success', 'Brand created.');
+        return $this->successResponse($request, __('messages.admin.brand_created', ['name' => $brand->name]), [
+            'brand' => $brand,
+        ], 201);
     }
 
-    public function destroyBrand(Brand $brand): RedirectResponse
+    public function destroyBrand(Request $request, Brand $brand): JsonResponse|RedirectResponse
     {
+        $id = $brand->id;
+        $name = $brand->name;
         $brand->delete();
 
-        return back()->with('success', 'Brand deleted.');
+        return $this->successResponse($request, __('messages.admin.brand_deleted', ['name' => $name]), ['id' => $id]);
     }
 }

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponse;
 use App\Models\UtmLink;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -11,6 +13,8 @@ use Illuminate\View\View;
 
 class UtmController extends Controller
 {
+    use ApiResponse;
+
     public function index(): View
     {
         $utmLinks = UtmLink::latest()->get();
@@ -19,7 +23,7 @@ class UtmController extends Controller
         return view('admin.utm.index', compact('utmLinks', 'totalClicks'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -33,7 +37,7 @@ class UtmController extends Controller
 
         $path = '/' . ltrim(trim($data['destination_path']), '/');
 
-        UtmLink::create([
+        $utm = UtmLink::create([
             'name' => $data['name'],
             'destination_path' => $path,
             'utm_source' => Str::slug($data['utm_source'], '_'),
@@ -44,20 +48,26 @@ class UtmController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'UTM tracking link created.');
+        return $this->successResponse($request, __('messages.admin.utm_created', ['name' => $utm->name]), [
+            'utm' => $utm,
+        ], 201);
     }
 
-    public function toggle(UtmLink $utmLink): RedirectResponse
+    public function toggle(Request $request, UtmLink $utmLink): JsonResponse|RedirectResponse
     {
         $utmLink->update(['is_active' => ! $utmLink->is_active]);
 
-        return back()->with('success', 'UTM link status updated.');
+        return $this->successResponse($request, __('messages.admin.utm_toggled'), [
+            'id' => $utmLink->id,
+            'is_active' => (bool) $utmLink->is_active,
+        ]);
     }
 
-    public function destroy(UtmLink $utmLink): RedirectResponse
+    public function destroy(Request $request, UtmLink $utmLink): JsonResponse|RedirectResponse
     {
+        $id = $utmLink->id;
         $utmLink->delete();
 
-        return back()->with('success', 'UTM link deleted.');
+        return $this->successResponse($request, __('messages.admin.utm_deleted'), ['id' => $id]);
     }
 }

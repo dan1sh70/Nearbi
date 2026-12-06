@@ -103,6 +103,7 @@ Route::prefix('shopkeeper')->name('shopkeeper.')->group(function () {
         Route::delete('/ads/{ad}', [PortalController::class, 'destroyAd'])->name('ads.destroy');
 
         Route::get('/orders', [PortalController::class, 'orders'])->name('orders');
+        Route::get('/orders/poll', [PortalController::class, 'ordersPoll'])->name('orders.poll');
         Route::patch('/orders/{order}/status', [PortalController::class, 'updateOrderStatus'])->name('orders.status');
         Route::patch('/orders/{order}/reject', [PortalController::class, 'rejectOrder'])->name('orders.reject');
 

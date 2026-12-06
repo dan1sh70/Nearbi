@@ -74,7 +74,11 @@
                 <h2 class="text-base font-bold text-[#212121] mb-1">Create a Store Ad</h2>
                 <p class="text-xs text-[#878787] mb-4">Upload your ad creative, choose your audience, and set where shoppers should land.</p>
 
-                <form method="POST" action="{{ route('shopkeeper.ads.store') }}" enctype="multipart/form-data" class="space-y-4 text-sm">
+                <form method="POST" action="{{ route('shopkeeper.ads.store') }}" enctype="multipart/form-data"
+                      x-data="ajaxForm({ resetOnSuccess: true })"
+                      @submit.prevent="submit($event)"
+                      @ajax-success="if ($event.detail.data?.ad) window.dispatchEvent(new CustomEvent('nearbi:ad-created', { detail: $event.detail.data.ad }))"
+                      class="space-y-4 text-sm">
                     @csrf
                     <input type="hidden" name="target_url" :value="builtUrl">
 
@@ -258,20 +262,36 @@
                                     <td class="px-4 py-3 font-bold text-sm text-[#212121] tabular-nums">{{ number_format($ad->clicks) }}</td>
                                     <td class="px-4 py-3 font-semibold text-[#388E3C] tabular-nums">{{ number_format($storeViews) }}</td>
                                     <td class="px-4 py-3">
-                                        <form method="POST" action="{{ route('shopkeeper.ads.toggle', $ad) }}">
+                                        <form method="POST" action="{{ route('shopkeeper.ads.toggle', $ad) }}"
+                                              x-data="toggleSwitch({ url: @js(route('shopkeeper.ads.toggle', $ad)), initial: @js((bool) $ad->is_active) })"
+                                              @submit.prevent="toggle()">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit"
-                                                    class="px-2.5 py-1 rounded-full text-[11px] font-semibold {{ $ad->is_active ? 'bg-[#E8F5E9] text-[#388E3C]' : 'bg-[#F1F3F6] text-[#878787]' }}">
-                                                {{ $ad->is_active ? 'Active' : 'Paused' }}
+                                            <button type="submit" :disabled="busy"
+                                                    :class="value ? 'bg-[#E8F5E9] text-[#388E3C]' : 'bg-[#F1F3F6] text-[#878787]'"
+                                                    class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition disabled:opacity-50"
+                                                    x-text="value ? 'Active' : 'Paused'">
                                             </button>
                                         </form>
                                     </td>
                                     <td class="px-4 py-3 text-right">
-                                        <form method="POST" action="{{ route('shopkeeper.ads.destroy', $ad) }}" class="inline">
+                                        <form method="POST" action="{{ route('shopkeeper.ads.destroy', $ad) }}"
+                                              x-data="{ deleting: false }"
+                                              @submit.prevent="
+                                                  if (deleting) return;
+                                                  const ok = await $store.confirm.ask({ title: 'Delete this ad?', message: 'This ad will stop showing to nearby shoppers.', confirmLabel: 'Delete Ad', tone: 'danger' });
+                                                  if (!ok) return;
+                                                  deleting = true;
+                                                  const res = await window.http.delete($el.action);
+                                                  deleting = false;
+                                                  if (!res.ok) { $store.toast.error(res.message); return; }
+                                                  $el.closest('tr').remove();
+                                                  $store.toast.success(res.message);
+                                              "
+                                              class="inline">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="text-rose-600 hover:underline font-semibold">Delete</button>
+                                            <button type="submit" :disabled="deleting" class="text-rose-600 hover:underline font-semibold disabled:opacity-50">Delete</button>
                                         </form>
                                     </td>
                                 </tr>

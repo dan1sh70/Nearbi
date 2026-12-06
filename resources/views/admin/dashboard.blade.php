@@ -42,16 +42,27 @@
             @else
                 <div class="space-y-3">
                     @foreach ($pendingShops as $shop)
-                        <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200">
+                        <div x-data="{ busy: false, approved: false }" x-show="!approved"
+                             class="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200">
                             <div>
                                 <div class="font-medium text-slate-900">{{ $shop->name }}</div>
                                 <div class="text-xs text-slate-500">{{ $shop->city }} · {{ $shop->user?->email }}</div>
                             </div>
-                            <form method="POST" action="{{ route('admin.shops.approve', $shop) }}">
+                            <form method="POST" action="{{ route('admin.shops.approve', $shop) }}"
+                                  @submit.prevent="
+                                      if (busy) return;
+                                      busy = true;
+                                      const res = await window.http.patch($el.action);
+                                      busy = false;
+                                      if (!res.ok) { $store.toast.error(res.message); return; }
+                                      approved = true;
+                                      $store.toast.success(res.message);
+                                  ">
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit" class="px-3 py-1.5 text-xs font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
-                                    Approve
+                                <button type="submit" :disabled="busy"
+                                        class="px-3 py-1.5 text-xs font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50">
+                                    <span x-text="busy ? 'Approving...' : 'Approve'"></span>
                                 </button>
                             </form>
                         </div>

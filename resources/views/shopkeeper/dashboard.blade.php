@@ -38,8 +38,8 @@
                     <button type="button" @click="notifOpen = !notifOpen" aria-label="Notifications"
                             class="relative w-9 h-9 rounded-[4px] border border-[#E0E0E0] bg-white flex items-center justify-center text-[#212121] hover:bg-[#F1F3F6] transition">
                         <i data-lucide="bell" class="w-4 h-4"></i>
-                        @if (($unreadNotificationsCount ?? 0) > 0)
-                            <span class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FB641B] text-white text-[10px] font-bold flex items-center justify-center">
+        @if (($unreadNotificationsCount ?? 0) > 0)
+                            <span data-notif-badge class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FB641B] text-white text-[10px] font-bold flex items-center justify-center">
                                 {{ $unreadNotificationsCount }}
                             </span>
                         @endif
@@ -51,9 +51,14 @@
                         <div class="px-4 py-2.5 border-b border-[#E0E0E0] flex items-center justify-between bg-[#F1F3F6]">
                             <span class="text-xs font-bold text-[#212121]">Store Notifications</span>
                             @if (($unreadNotificationsCount ?? 0) > 0)
-                                <form method="POST" action="{{ route('shopkeeper.notifications.read') }}">
+                                <form method="POST" action="{{ route('shopkeeper.notifications.read') }}"
+                                      x-data="ajaxForm()"
+                                      @submit.prevent="submit($event)"
+                                      @ajax-success="$el.closest('div').parentElement.querySelectorAll('.bg-\\[\\#F0F5FF\\]').forEach(el => el.classList.remove('bg-[#F0F5FF]')); document.querySelectorAll('[data-notif-badge]').forEach(b => b.remove())">
                                     @csrf
-                                    <button type="submit" class="text-[11px] font-semibold text-[#2874F0] hover:underline">Mark all read</button>
+                                    <button type="submit" :disabled="submitting" class="text-[11px] font-semibold text-[#2874F0] hover:underline disabled:opacity-50">
+                                        <span x-text="submitting ? 'Marking...' : 'Mark all read'"></span>
+                                    </button>
                                 </form>
                             @endif
                         </div>
@@ -248,32 +253,49 @@
                 <p class="text-xs text-[#878787]">Keep your store hours, address, and GPS pin accurate for nearby shoppers</p>
             </div>
 
-            <form method="POST" action="{{ route('shopkeeper.shop.save') }}" class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-sm">
+            <form method="POST" action="{{ route('shopkeeper.shop.save') }}"
+                  x-data="ajaxForm()"
+                  @submit.prevent="submit($event)"
+                  class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-sm">
                 @csrf
                 <div class="lg:col-span-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="md:col-span-2">
                         <label class="block text-xs font-semibold text-[#212121] mb-1">Shop Name</label>
-                        <input type="text" name="name" value="{{ old('name', $shop?->name) }}" required class="w-full px-3 py-2 bg-white border border-[#E0E0E0] rounded-[4px] text-sm">
+                        <input type="text" name="name" value="{{ old('name', $shop?->name) }}" required @input="clearError('name')"
+                               :class="hasError('name') ? 'border-rose-500' : 'border-[#E0E0E0]'"
+                               class="w-full px-3 py-2 bg-white border rounded-[4px] text-sm">
+                        <p x-show="hasError('name')" x-text="firstError('name')" class="mt-1 text-xs text-rose-600"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-[#212121] mb-1">Phone</label>
-                        <input type="text" name="phone" value="{{ old('phone', $shop?->phone) }}" required class="w-full px-3 py-2 bg-white border border-[#E0E0E0] rounded-[4px] text-sm">
+                        <input type="text" name="phone" value="{{ old('phone', $shop?->phone) }}" required @input="clearError('phone')"
+                               :class="hasError('phone') ? 'border-rose-500' : 'border-[#E0E0E0]'"
+                               class="w-full px-3 py-2 bg-white border rounded-[4px] text-sm">
+                        <p x-show="hasError('phone')" x-text="firstError('phone')" class="mt-1 text-xs text-rose-600"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-[#212121] mb-1">City</label>
-                        <input type="text" name="city" value="{{ old('city', $shop?->city) }}" required class="w-full px-3 py-2 bg-white border border-[#E0E0E0] rounded-[4px] text-sm">
+                        <input type="text" name="city" value="{{ old('city', $shop?->city) }}" required @input="clearError('city')"
+                               :class="hasError('city') ? 'border-rose-500' : 'border-[#E0E0E0]'"
+                               class="w-full px-3 py-2 bg-white border rounded-[4px] text-sm">
+                        <p x-show="hasError('city')" x-text="firstError('city')" class="mt-1 text-xs text-rose-600"></p>
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-xs font-semibold text-[#212121] mb-1">Address</label>
-                        <input type="text" name="address" value="{{ old('address', $shop?->address) }}" required class="w-full px-3 py-2 bg-white border border-[#E0E0E0] rounded-[4px] text-sm">
+                        <input type="text" name="address" value="{{ old('address', $shop?->address) }}" required @input="clearError('address')"
+                               :class="hasError('address') ? 'border-rose-500' : 'border-[#E0E0E0]'"
+                               class="w-full px-3 py-2 bg-white border rounded-[4px] text-sm">
+                        <p x-show="hasError('address')" x-text="firstError('address')" class="mt-1 text-xs text-rose-600"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-[#212121] mb-1">Latitude</label>
-                        <input type="number" step="any" name="latitude" x-model.number="lat" @change="syncMarker()" required class="w-full px-3 py-2 bg-white border border-[#E0E0E0] rounded-[4px] font-mono text-xs">
+                        <input type="number" step="any" name="latitude" x-model.number="lat" @change="syncMarker(); clearError('latitude')" required class="w-full px-3 py-2 bg-white border border-[#E0E0E0] rounded-[4px] font-mono text-xs">
+                        <p x-show="hasError('latitude')" x-text="firstError('latitude')" class="mt-1 text-xs text-rose-600"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-[#212121] mb-1">Longitude</label>
-                        <input type="number" step="any" name="longitude" x-model.number="lng" @change="syncMarker()" required class="w-full px-3 py-2 bg-white border border-[#E0E0E0] rounded-[4px] font-mono text-xs">
+                        <input type="number" step="any" name="longitude" x-model.number="lng" @change="syncMarker(); clearError('longitude')" required class="w-full px-3 py-2 bg-white border border-[#E0E0E0] rounded-[4px] font-mono text-xs">
+                        <p x-show="hasError('longitude')" x-text="firstError('longitude')" class="mt-1 text-xs text-rose-600"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-[#212121] mb-1">Opening Time</label>
@@ -289,8 +311,10 @@
                         <label for="supports_ordering" class="text-xs text-[#212121]">Show Walk-in &amp; Pickup badge on storefront</label>
                     </div>
                     <div class="md:col-span-2">
-                        <button type="submit" class="px-5 py-2.5 bg-[#FB641B] hover:opacity-95 text-white text-xs font-bold uppercase rounded-[4px] transition">
-                            {{ $shop ? 'Update Shop' : 'Create Shop' }}
+                        <button type="submit" :disabled="submitting"
+                                class="px-5 py-2.5 bg-[#FB641B] hover:opacity-95 text-white text-xs font-bold uppercase rounded-[4px] transition disabled:opacity-60 inline-flex items-center gap-1.5">
+                            <span x-show="submitting" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                            <span x-text="submitting ? 'Saving...' : @js($shop ? 'Update Shop' : 'Create Shop')"></span>
                         </button>
                     </div>
                 </div>

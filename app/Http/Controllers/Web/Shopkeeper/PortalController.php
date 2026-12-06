@@ -3,6 +3,11 @@
 namespace App\Http\Controllers\Web\Shopkeeper;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Shopkeeper\BarcodeSaveRequest;
+use App\Http\Requests\Shopkeeper\BarcodeSettingsRequest;
+use App\Http\Requests\Shopkeeper\PublishListingRequest;
+use App\Http\Requests\Shopkeeper\SaveListingRequest;
+use App\Http\Traits\ApiResponse;
 use App\Jobs\SyncProductToSearch;
 use App\Models\Ad;
 use App\Models\Brand;
@@ -26,6 +31,8 @@ use Illuminate\View\View;
 
 class PortalController extends Controller
 {
+    use ApiResponse;
+
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check() && Auth::user()->isShopkeeper()) {
@@ -253,14 +260,16 @@ class PortalController extends Controller
         return view('shopkeeper.dashboard', compact('shop', 'stats', 'recentOrders', 'topListings', 'chartSeries', 'notifications', 'unreadNotificationsCount'));
     }
 
-    public function markNotificationsRead(Request $request): RedirectResponse
+    public function markNotificationsRead(Request $request): JsonResponse|RedirectResponse
     {
         $request->user()->unreadNotifications->markAsRead();
 
-        return back()->with('success', 'All notifications marked as read.');
+        return $this->successResponse($request, __('messages.shop.notifications_read'), [
+            'unread_count' => 0,
+        ]);
     }
 
-    public function saveShop(Request $request): RedirectResponse
+    public function saveShop(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -283,7 +292,9 @@ class PortalController extends Controller
                 'supports_ordering' => $request->boolean('supports_ordering'),
             ]);
 
-            return back()->with('success', 'Shop profile updated.');
+            return $this->successResponse($request, __('messages.shop.updated'), [
+                'shop' => $shop->fresh(),
+            ]);
         }
 
         $base = Str::slug($data['name']);
@@ -294,7 +305,7 @@ class PortalController extends Controller
             $i++;
         }
 
-        Shop::create([
+        $created = Shop::create([
             ...$data,
             'user_id' => $user->id,
             'slug' => $slug,
@@ -305,26 +316,71 @@ class PortalController extends Controller
             'verification_status' => 'pending',
         ]);
 
-        return back()->with('success', 'Shop created and submitted for admin verification.');
+        return $this->successResponse($request, __('messages.shop.created'), [
+            'shop' => $created,
+        ], 201);
     }
 
-    public function listings(Request $request): View
+    public function listings(Request $request): View|JsonResponse
     {
         $shop = $request->user()->shop;
         $statusFilter = $request->query('status', 'all');
+        $search = trim((string) $request->query('q', ''));
+        $sort = (string) $request->query('sort', 'latest');
 
         $listingsQuery = $shop
-            ? $shop->listings()->with('product.brand')->latest('updated_at')
+            ? $shop->listings()->with(['product.brand', 'product.category'])
             : null;
 
-        if ($listingsQuery && $statusFilter === 'draft') {
-            $listingsQuery->where('is_draft', true);
-        } elseif ($listingsQuery && $statusFilter === 'active') {
-            $listingsQuery->where('is_draft', false);
+        if ($listingsQuery) {
+            if ($statusFilter === 'draft') {
+                $listingsQuery->where('is_draft', true);
+            } elseif ($statusFilter === 'active') {
+                $listingsQuery->where('is_draft', false);
+            }
+
+            if ($search !== '') {
+                $listingsQuery->whereHas('product', function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('barcode', 'like', "%{$search}%")
+                        ->orWhereHas('brand', fn ($bq) => $bq->where('name', 'like', "%{$search}%"));
+                });
+            }
+
+            match ($sort) {
+                'price_asc' => $listingsQuery->orderBy('price'),
+                'price_desc' => $listingsQuery->orderByDesc('price'),
+                'stock_asc' => $listingsQuery->orderBy('stock_quantity'),
+                default => $listingsQuery->latest('updated_at'),
+            };
         }
 
         $listings = $listingsQuery ? $listingsQuery->paginate(20)->withQueryString() : collect();
-        $draftsCount = $shop ? $shop->listings()->where('is_draft', true)->count() : 0;
+        $counts = $this->listingCounts($shop);
+
+        $items = method_exists($listings, 'getCollection')
+            ? $listings->getCollection()->map(fn (ShopListing $item) => $this->serializeListing($item))->values()
+            : collect();
+
+        $pagination = method_exists($listings, 'currentPage') ? [
+            'current_page' => $listings->currentPage(),
+            'last_page' => $listings->lastPage(),
+            'total' => $listings->total(),
+            'per_page' => $listings->perPage(),
+        ] : ['current_page' => 1, 'last_page' => 1, 'total' => 0, 'per_page' => 20];
+
+        if ($request->expectsJson()) {
+            return $this->successResponse($request, 'Listings loaded.', [
+                'items' => $items,
+                'counts' => $counts,
+                'pagination' => $pagination,
+            ]);
+        }
+
+        $draftsCount = $counts['drafts'];
+        $initialItems = $items;
+        $initialCounts = $counts;
+        $initialPagination = $pagination;
 
         $products = Product::where('is_active', true)
             ->where(fn ($q) => $q->where('is_verified', true)->orWhere('created_by', $request->user()->id))
@@ -368,6 +424,11 @@ class PortalController extends Controller
             'products',
             'draftsCount',
             'statusFilter',
+            'search',
+            'sort',
+            'initialItems',
+            'initialCounts',
+            'initialPagination',
             'brandSuggestions',
             'categorySuggestions',
             'unitSuggestions'
@@ -383,52 +444,46 @@ class PortalController extends Controller
         return response()->json($lookupService->lookup($data['barcode']));
     }
 
-    public function saveBarcodeSettings(Request $request): RedirectResponse
+    public function saveBarcodeSettings(BarcodeSettingsRequest $request): JsonResponse|RedirectResponse
     {
         $shop = $request->user()->shop;
         if (! $shop) {
-            return back()->withErrors(['shop' => 'Shop profile required.']);
+            return $this->errorResponse($request, __('messages.shop_profile_required'), 422, [
+                'shop' => [__('messages.shop_profile_required')],
+            ]);
         }
 
-        $data = $request->validate([
-            'barcode_pricing_mode' => ['required', 'in:immediate,later'],
-        ]);
-
+        $data = $request->validated();
         $shop->update(['barcode_pricing_mode' => $data['barcode_pricing_mode']]);
 
-        return back()->with('success', $data['barcode_pricing_mode'] === 'later'
-            ? 'Barcode setting updated: scanned products will be saved as drafts to price later.'
-            : 'Barcode setting updated: enter product price while scanning.');
+        $msg = $data['barcode_pricing_mode'] === 'later'
+            ? __('messages.listing.barcode_settings_later')
+            : __('messages.listing.barcode_settings_immediate');
+
+        return $this->successResponse($request, $msg, [
+            'barcode_pricing_mode' => $shop->barcode_pricing_mode,
+        ]);
     }
 
-    public function barcodeSave(Request $request): RedirectResponse
+    public function barcodeSave(BarcodeSaveRequest $request): JsonResponse|RedirectResponse
     {
         $shop = $request->user()->shop;
         if (! $shop || ! $shop->is_verified) {
-            return back()->withErrors(['shop' => 'Your shop must be verified by admin before adding listings.']);
+            return $this->errorResponse($request, __('messages.shop_required'), 403, [
+                'shop' => [__('messages.shop_required')],
+            ]);
         }
 
-        $data = $request->validate([
-            'barcode' => ['nullable', 'string', 'max:64'],
-            'product_id' => ['nullable', 'integer', 'exists:products,id'],
-            'name' => ['required', 'string', 'max:200'],
-            'brand' => ['nullable', 'string', 'max:100'],
-            'category' => ['nullable', 'string', 'max:100'],
-            'unit' => ['nullable', 'string', 'max:60'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'image' => ['nullable', 'string', 'max:500'],
-            'image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'price' => ['nullable', 'numeric', 'min:0'],
-            'stock_quantity' => ['nullable', 'integer', 'min:0'],
-            'save_as_draft' => ['nullable', 'boolean'],
-        ]);
+        $data = $request->validated();
 
         $saveAsDraft = $request->boolean('save_as_draft')
             || (($shop->barcode_pricing_mode ?? 'immediate') === 'later' && ! filled($data['price'] ?? null));
 
         $price = (float) ($data['price'] ?? 0);
         if (! $saveAsDraft && $price <= 0) {
-            return back()->withErrors(['price' => 'Please enter a valid price greater than 0, or save as draft.']);
+            return $this->errorResponse($request, __('messages.validation_failed'), 422, [
+                'price' => [__('messages.listing.price_required_or_draft')],
+            ]);
         }
 
         $barcode = trim((string) ($data['barcode'] ?? '')) ?: null;
@@ -508,7 +563,7 @@ class PortalController extends Controller
 
         $stockQty = (int) ($data['stock_quantity'] ?? 10);
 
-        ShopListing::updateOrCreate(
+        $listing = ShopListing::updateOrCreate(
             ['shop_id' => $shop->id, 'product_id' => $productId],
             [
                 'price' => $price,
@@ -527,23 +582,28 @@ class PortalController extends Controller
             SyncProductToSearch::dispatch((int) $productId);
         }
 
-        return back()->with('success', $saveAsDraft
-            ? "Saved \"{$data['name']}\" as a draft. Set its price whenever you are ready to publish."
-            : "Added \"{$data['name']}\" at ₹" . number_format($price, 2) . ' to your live inventory!');
+        $listing->load(['product.brand', 'product.category']);
+
+        $message = $saveAsDraft
+            ? __('messages.listing.saved_draft', ['name' => $data['name']])
+            : __('messages.listing.created', ['name' => $data['name']]);
+
+        return $this->successResponse($request, $message, [
+            'listing' => $this->serializeListing($listing),
+            'counts' => $this->listingCounts($shop),
+        ], 201);
     }
 
-    public function publishDraftListing(Request $request, ShopListing $listing): RedirectResponse
+    public function publishDraftListing(PublishListingRequest $request, ShopListing $listing): JsonResponse|RedirectResponse
     {
         if ($listing->shop_id !== $request->user()->shop?->id) {
-            abort(403);
+            return $this->errorResponse($request, __('messages.forbidden'), 403);
         }
 
-        $data = $request->validate([
-            'price' => ['required', 'numeric', 'min:0.01'],
-            'stock_quantity' => ['nullable', 'integer', 'min:0'],
-        ]);
-
+        $data = $request->validated();
+        $wasDraft = (bool) $listing->is_draft;
         $stock = (int) ($data['stock_quantity'] ?? $listing->stock_quantity);
+
         $listing->update([
             'price' => $data['price'],
             'stock_quantity' => $stock,
@@ -556,15 +616,30 @@ class PortalController extends Controller
         Cache::increment('nearbi_search_version');
         SyncProductToSearch::dispatch((int) $listing->product_id);
 
-        return back()->with('success', 'Draft product priced and published live!');
+        $listing->load(['product.brand', 'product.category']);
+        $formattedPrice = number_format((float) $listing->price, 0);
+        $message = $wasDraft
+            ? __('messages.listing.published', [
+                'name' => $listing->product?->name ?? 'Product',
+                'price' => $formattedPrice,
+            ])
+            : __('messages.listing.updated', ['price' => $formattedPrice]);
+
+        return $this->successResponse($request, $message, [
+            'listing' => $this->serializeListing($listing),
+            'counts' => $this->listingCounts($request->user()->shop),
+        ]);
     }
 
-    public function destroyListing(Request $request, ShopListing $listing): RedirectResponse
+    public function destroyListing(Request $request, ShopListing $listing): JsonResponse|RedirectResponse
     {
         if ($listing->shop_id !== $request->user()->shop?->id) {
-            abort(403);
+            return $this->errorResponse($request, __('messages.forbidden'), 403);
         }
 
+        $listing->loadMissing('product:id,name');
+        $productName = $listing->product?->name ?? 'Product';
+        $deletedId = $listing->id;
         $productId = $listing->product_id;
         $listing->delete();
 
@@ -573,25 +648,24 @@ class PortalController extends Controller
             SyncProductToSearch::dispatch((int) $productId);
         }
 
-        return back()->with('success', 'Product removed from your store.');
+        return $this->successResponse($request, __('messages.listing.deleted', ['name' => $productName]), [
+            'id' => $deletedId,
+            'counts' => $this->listingCounts($request->user()->shop),
+        ]);
     }
 
-    public function storeListing(Request $request): RedirectResponse
+    public function storeListing(SaveListingRequest $request): JsonResponse|RedirectResponse
     {
         $shop = $request->user()->shop;
         if (! $shop || ! $shop->is_verified) {
-            return back()->withErrors(['shop' => 'Your shop must be verified by admin before adding listings.']);
+            return $this->errorResponse($request, __('messages.shop_required'), 403, [
+                'shop' => [__('messages.shop_required')],
+            ]);
         }
 
-        $data = $request->validate([
-            'product_id' => ['required', 'integer', 'exists:products,id'],
-            'price' => ['required', 'numeric', 'min:0.01'],
-            'discount_type' => ['required', 'in:none,percent,flat'],
-            'discount_value' => ['nullable', 'numeric', 'min:0'],
-            'stock_quantity' => ['required', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
-        ShopListing::updateOrCreate(
+        $listing = ShopListing::updateOrCreate(
             ['shop_id' => $shop->id, 'product_id' => $data['product_id']],
             [
                 'price' => $data['price'],
@@ -607,13 +681,22 @@ class PortalController extends Controller
         Cache::increment('nearbi_search_version');
         SyncProductToSearch::dispatch((int) $data['product_id']);
 
-        return back()->with('success', 'Listing saved.');
+        $listing->load(['product.brand', 'product.category']);
+
+        return $this->successResponse(
+            $request,
+            __('messages.listing.updated', ['price' => number_format((float) $listing->price, 0)]),
+            [
+                'listing' => $this->serializeListing($listing),
+                'counts' => $this->listingCounts($shop),
+            ]
+        );
     }
 
-    public function confirmStock(Request $request, ShopListing $listing): RedirectResponse
+    public function confirmStock(Request $request, ShopListing $listing): JsonResponse|RedirectResponse
     {
         if ($listing->shop_id !== $request->user()->shop?->id) {
-            abort(403);
+            return $this->errorResponse($request, __('messages.forbidden'), 403);
         }
 
         $listing->update([
@@ -622,7 +705,57 @@ class PortalController extends Controller
         ]);
         Cache::increment('nearbi_search_version');
 
-        return back()->with('success', 'Stock confirmed.');
+        $listing->load(['product.brand', 'product.category']);
+
+        return $this->successResponse(
+            $request,
+            __('messages.listing.stock_confirmed', ['name' => $listing->product?->name ?? 'Product']),
+            [
+                'listing' => $this->serializeListing($listing),
+                'counts' => $this->listingCounts($request->user()->shop),
+            ]
+        );
+    }
+
+    private function listingCounts(?Shop $shop): array
+    {
+        if (! $shop) {
+            return ['total' => 0, 'drafts' => 0, 'active' => 0];
+        }
+
+        return [
+            'total' => $shop->listings()->count(),
+            'drafts' => $shop->listings()->where('is_draft', true)->count(),
+            'active' => $shop->listings()->where('is_draft', false)->count(),
+        ];
+    }
+
+    private function serializeListing(ShopListing $listing): array
+    {
+        $product = $listing->product;
+        $images = is_array($product?->images) ? $product->images : [];
+
+        return [
+            'id' => $listing->id,
+            'product_id' => $listing->product_id,
+            'name' => $product?->name ?? 'Unnamed Product',
+            'unit' => $product?->unit,
+            'brand' => $product?->brand?->name,
+            'category' => $product?->category?->name,
+            'image' => $images[0] ?? null,
+            'price' => (float) $listing->price,
+            'discounted_price' => (float) $listing->discounted_price,
+            'discount_label' => $listing->discount_label,
+            'stock_quantity' => (int) $listing->stock_quantity,
+            'stock_status' => $listing->stock_status,
+            'is_draft' => (bool) $listing->is_draft,
+            'is_active' => (bool) $listing->is_active,
+            'urls' => [
+                'publish' => route('shopkeeper.listings.publish', $listing),
+                'confirm' => route('shopkeeper.listings.confirm', $listing),
+                'destroy' => route('shopkeeper.listings.destroy', $listing),
+            ],
+        ];
     }
 
     public function upload(Request $request): View
@@ -635,17 +768,30 @@ class PortalController extends Controller
         return view('shopkeeper.upload', compact('shop', 'uploadJobs'));
     }
 
-    public function uploadCsv(Request $request, UploadService $uploadService): RedirectResponse
+    public function uploadCsv(Request $request, UploadService $uploadService): JsonResponse|RedirectResponse
     {
         $shop = $request->user()->shop;
         if (! $shop || ! $shop->is_verified) {
-            return back()->withErrors(['shop' => 'Your shop must be verified first.']);
+            return $this->errorResponse($request, __('messages.shop_required'), 403, [
+                'shop' => [__('messages.shop_required')],
+            ]);
         }
 
         $request->validate(['file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240']]);
-        $uploadService->queueSpreadsheetImport($shop, $request->file('file'));
+        $job = $uploadService->queueSpreadsheetImport($shop, $request->file('file'));
 
-        return back()->with('success', 'CSV/Excel upload queued for processing.');
+        return $this->successResponse($request, __('messages.upload.queued'), [
+            'job' => [
+                'id' => $job->id,
+                'type' => strtoupper((string) $job->type),
+                'status' => $job->status,
+                'total_rows' => $job->total_rows,
+                'processed_rows' => $job->processed_rows,
+                'success_count' => $job->success_count,
+                'error_count' => $job->error_count,
+                'errors' => $job->error_log ?? [],
+            ],
+        ], 201);
     }
 
     public function ads(Request $request): View
@@ -661,11 +807,13 @@ class PortalController extends Controller
         return view('shopkeeper.ads', compact('shop', 'ads', 'totalAdClicks', 'storeViews', 'productViews'));
     }
 
-    public function storeAd(Request $request): RedirectResponse
+    public function storeAd(Request $request): JsonResponse|RedirectResponse
     {
         $shop = $request->user()->shop;
         if (! $shop) {
-            return back()->withErrors(['shop' => 'Please complete your shop profile first.']);
+            return $this->errorResponse($request, __('messages.ad.profile_required'), 422, [
+                'shop' => [__('messages.ad.profile_required')],
+            ]);
         }
 
         $data = $request->validate([
@@ -708,7 +856,7 @@ class PortalController extends Controller
             default => trim((string) ($data['target_url'] ?? $destVal)) ?: route('web.shop', $shop),
         };
 
-        Ad::create([
+        $ad = Ad::create([
             'shop_id' => $shop->id,
             'title' => $data['title'],
             'subtitle' => $data['subtitle'] ?? null,
@@ -727,29 +875,49 @@ class PortalController extends Controller
             'clicks' => 0,
         ]);
 
-        return back()->with('success', 'Your store ad is now live!');
+        return $this->successResponse($request, __('messages.ad.created'), [
+            'ad' => [
+                'id' => $ad->id,
+                'title' => $ad->title,
+                'subtitle' => $ad->subtitle,
+                'image_url' => $ad->image_url,
+                'placement' => $ad->placement,
+                'destination_type' => $ad->destination_type,
+                'target_url' => $ad->target_url,
+                'target_location' => $ad->target_location,
+                'clicks' => (int) $ad->clicks,
+                'is_active' => (bool) $ad->is_active,
+                'toggle_url' => route('shopkeeper.ads.toggle', $ad),
+                'destroy_url' => route('shopkeeper.ads.destroy', $ad),
+            ],
+        ], 201);
     }
 
-    public function toggleAd(Request $request, Ad $ad): RedirectResponse
+    public function toggleAd(Request $request, Ad $ad): JsonResponse|RedirectResponse
     {
         if ($ad->shop_id !== $request->user()->shop?->id) {
-            abort(403);
+            return $this->errorResponse($request, __('messages.forbidden'), 403);
         }
 
         $ad->update(['is_active' => ! $ad->is_active]);
+        $msg = $ad->is_active ? __('messages.ad.toggled_on') : __('messages.ad.toggled_off');
 
-        return back()->with('success', 'Ad status updated.');
+        return $this->successResponse($request, $msg, [
+            'id' => $ad->id,
+            'is_active' => (bool) $ad->is_active,
+        ]);
     }
 
-    public function destroyAd(Request $request, Ad $ad): RedirectResponse
+    public function destroyAd(Request $request, Ad $ad): JsonResponse|RedirectResponse
     {
         if ($ad->shop_id !== $request->user()->shop?->id) {
-            abort(403);
+            return $this->errorResponse($request, __('messages.forbidden'), 403);
         }
 
+        $deletedId = $ad->id;
         $ad->delete();
 
-        return back()->with('success', 'Ad removed.');
+        return $this->successResponse($request, __('messages.ad.deleted'), ['id' => $deletedId]);
     }
 
     public function orders(Request $request): View
@@ -762,28 +930,66 @@ class PortalController extends Controller
         return view('shopkeeper.orders', compact('shop', 'orders'));
     }
 
-    public function updateOrderStatus(Request $request, Order $order, OrderService $orderService): RedirectResponse
+    public function ordersPoll(Request $request): JsonResponse
+    {
+        $shop = $request->user()->shop;
+        if (! $shop) {
+            return $this->successResponse($request, 'No shop', ['pending_count' => 0, 'latest_order_id' => null]);
+        }
+
+        $pendingCount = $shop->orders()->where('status', 'pending')->count();
+        $latest = $shop->orders()->latest('id')->first(['id', 'order_number', 'status', 'total_amount']);
+
+        return $this->successResponse($request, 'Orders status', [
+            'pending_count' => $pendingCount,
+            'latest_order_id' => $latest?->id,
+            'latest_order_number' => $latest?->order_number,
+        ]);
+    }
+
+    public function updateOrderStatus(Request $request, Order $order, OrderService $orderService): JsonResponse|RedirectResponse
     {
         if ($order->shop_id !== $request->user()->shop?->id) {
-            abort(403);
+            return $this->errorResponse($request, __('messages.forbidden'), 403);
         }
 
         $data = $request->validate(['status' => ['required', 'in:confirmed,preparing,ready,out_for_delivery,delivered']]);
         $orderService->updateStatus($order, $data['status']);
+        $order->refresh();
 
-        return back()->with('success', "Order #{$order->order_number} updated to {$data['status']}.");
+        return $this->successResponse(
+            $request,
+            __('messages.order.status_updated', [
+                'number' => $order->order_number,
+                'status' => str_replace('_', ' ', $order->status),
+            ]),
+            [
+                'id' => $order->id,
+                'status' => $order->status,
+                'pending_count' => $request->user()->shop?->orders()->where('status', 'pending')->count() ?? 0,
+            ]
+        );
     }
 
-    public function rejectOrder(Request $request, Order $order, OrderService $orderService): RedirectResponse
+    public function rejectOrder(Request $request, Order $order, OrderService $orderService): JsonResponse|RedirectResponse
     {
         if ($order->shop_id !== $request->user()->shop?->id) {
-            abort(403);
+            return $this->errorResponse($request, __('messages.forbidden'), 403);
         }
 
         $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
         $orderService->rejectByShopkeeper($order, $data['reason']);
+        $order->refresh();
 
-        return back()->with('success', "Order #{$order->order_number} rejected.");
+        return $this->successResponse(
+            $request,
+            __('messages.order.rejected', ['number' => $order->order_number]),
+            [
+                'id' => $order->id,
+                'status' => $order->status,
+                'pending_count' => $request->user()->shop?->orders()->where('status', 'pending')->count() ?? 0,
+            ]
+        );
     }
 
     public function subscribe(Request $request): View
@@ -910,11 +1116,13 @@ class PortalController extends Controller
         ));
     }
 
-    public function activateSubscription(Request $request): RedirectResponse
+    public function activateSubscription(Request $request): JsonResponse|RedirectResponse
     {
         $shop = $request->user()->shop;
         if (! $shop) {
-            return back()->withErrors(['shop' => 'Please create your shop profile first before subscribing.']);
+            return $this->errorResponse($request, __('messages.subscribe.shop_required'), 422, [
+                'shop' => [__('messages.subscribe.shop_required')],
+            ]);
         }
 
         $data = $request->validate([
@@ -930,12 +1138,16 @@ class PortalController extends Controller
             'price_compare_expires_at' => $expiresAt,
         ]);
 
-        return redirect()
-            ->route('shopkeeper.subscribe')
-            ->with('success', 'Subscription activated! You can now compare your prices with other shops on Nearbi.');
+        return $this->successResponse(
+            $request,
+            __('messages.subscribe.activated'),
+            ['plan' => $data['plan'], 'expires_at' => $expiresAt->format('d M Y')],
+            200,
+            route('shopkeeper.subscribe')
+        );
     }
 
-    public function cancelSubscription(Request $request): RedirectResponse
+    public function cancelSubscription(Request $request): JsonResponse|RedirectResponse
     {
         $shop = $request->user()->shop;
         if ($shop) {
@@ -945,9 +1157,13 @@ class PortalController extends Controller
             ]);
         }
 
-        return redirect()
-            ->route('shopkeeper.subscribe')
-            ->with('success', 'Price comparison subscription cancelled.');
+        return $this->successResponse(
+            $request,
+            __('messages.subscribe.cancelled'),
+            ['is_subscribed' => false],
+            200,
+            route('shopkeeper.subscribe')
+        );
     }
 
     private function distanceKm(?float $lat1, ?float $lng1, ?float $lat2, ?float $lng2): ?float

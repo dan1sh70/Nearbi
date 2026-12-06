@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponse;
 use App\Models\Ad;
 use App\Models\Banner;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class BannerAdController extends Controller
 {
+    use ApiResponse;
+
     public function index(): View
     {
         $banners = Banner::orderBy('sort_order')->latest()->get();
@@ -19,7 +23,7 @@ class BannerAdController extends Controller
         return view('admin.marketing.index', compact('banners', 'ads'));
     }
 
-    public function storeBanner(Request $request): RedirectResponse
+    public function storeBanner(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
@@ -31,7 +35,7 @@ class BannerAdController extends Controller
             'sort_order' => ['nullable', 'integer'],
         ]);
 
-        Banner::create([
+        $banner = Banner::create([
             ...$data,
             'cta_text' => $data['cta_text'] ?? 'Shop Now',
             'cta_url' => $data['cta_url'] ?? '/search?q=Amul',
@@ -40,24 +44,28 @@ class BannerAdController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'Banner created.');
+        return $this->successResponse($request, __('messages.admin.banner_created'), ['banner' => $banner], 201);
     }
 
-    public function toggleBanner(Banner $banner): RedirectResponse
+    public function toggleBanner(Request $request, Banner $banner): JsonResponse|RedirectResponse
     {
         $banner->update(['is_active' => ! $banner->is_active]);
 
-        return back()->with('success', 'Banner status updated.');
+        return $this->successResponse($request, __('messages.admin.banner_toggled'), [
+            'id' => $banner->id,
+            'is_active' => (bool) $banner->is_active,
+        ]);
     }
 
-    public function destroyBanner(Banner $banner): RedirectResponse
+    public function destroyBanner(Request $request, Banner $banner): JsonResponse|RedirectResponse
     {
+        $id = $banner->id;
         $banner->delete();
 
-        return back()->with('success', 'Banner deleted.');
+        return $this->successResponse($request, __('messages.admin.banner_deleted'), ['id' => $id]);
     }
 
-    public function storeAd(Request $request): RedirectResponse
+    public function storeAd(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
@@ -69,7 +77,7 @@ class BannerAdController extends Controller
             'sort_order' => ['nullable', 'integer'],
         ]);
 
-        Ad::create([
+        $ad = Ad::create([
             ...$data,
             'target_url' => $data['target_url'] ?? '/search?q=Amul',
             'badge_text' => $data['badge_text'] ?? 'Sponsored',
@@ -77,20 +85,24 @@ class BannerAdController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'Ad card created.');
+        return $this->successResponse($request, __('messages.admin.ad_created'), ['ad' => $ad], 201);
     }
 
-    public function toggleAd(Ad $ad): RedirectResponse
+    public function toggleAd(Request $request, Ad $ad): JsonResponse|RedirectResponse
     {
         $ad->update(['is_active' => ! $ad->is_active]);
 
-        return back()->with('success', 'Ad status updated.');
+        return $this->successResponse($request, __('messages.admin.ad_toggled'), [
+            'id' => $ad->id,
+            'is_active' => (bool) $ad->is_active,
+        ]);
     }
 
-    public function destroyAd(Ad $ad): RedirectResponse
+    public function destroyAd(Request $request, Ad $ad): JsonResponse|RedirectResponse
     {
+        $id = $ad->id;
         $ad->delete();
 
-        return back()->with('success', 'Ad deleted.');
+        return $this->successResponse($request, __('messages.admin.ad_deleted'), ['id' => $id]);
     }
 }

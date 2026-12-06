@@ -124,10 +124,21 @@
                     @endif
                 </div>
                 <form method="POST" action="{{ route('shopkeeper.subscribe.cancel') }}"
-                      onsubmit="return confirm('Cancel your Price Compare subscription?');">
+                      x-data="{ cancelling: false }"
+                      @submit.prevent="
+                          if (cancelling) return;
+                          const ok = await $store.confirm.ask({ title: 'Cancel subscription?', message: 'You will lose access to competitor prices until you resubscribe.', confirmLabel: 'Cancel Subscription', cancelLabel: 'Keep Plan', tone: 'danger' });
+                          if (!ok) return;
+                          cancelling = true;
+                          const res = await window.http.post($el.action);
+                          cancelling = false;
+                          if (!res.ok) { $store.toast.error(res.message); return; }
+                          $store.toast.success(res.message);
+                          setTimeout(() => window.location.reload(), 600);
+                      ">
                     @csrf
-                    <button type="submit"
-                            class="px-3 py-1.5 rounded-[4px] border border-[#E0E0E0] bg-white hover:bg-red-50 text-xs font-semibold text-red-600 transition">
+                    <button type="submit" :disabled="cancelling"
+                            class="px-3 py-1.5 rounded-[4px] border border-[#E0E0E0] bg-white hover:bg-red-50 text-xs font-semibold text-red-600 transition disabled:opacity-50">
                         Cancel Subscription
                     </button>
                 </form>
@@ -220,8 +231,11 @@
                                         @endif
                                     </div>
 
-                                    <!-- Quick Inline Price Update -->
-                                    <form method="POST" action="{{ route('shopkeeper.listings.store') }}" class="flex items-center gap-2 pt-1">
+                                    <!-- Quick Inline Price Update (AJAX) -->
+                                    <form method="POST" action="{{ route('shopkeeper.listings.store') }}"
+                                          x-data="ajaxForm()"
+                                          @submit.prevent="submit($event)"
+                                          class="flex items-center gap-2 pt-1">
                                         @csrf
                                         <input type="hidden" name="product_id" value="{{ $listing->product_id }}">
                                         <input type="hidden" name="discount_type" value="none">
@@ -230,9 +244,9 @@
                                         <input type="number" step="0.01" min="0.01" name="price"
                                                value="{{ $row['min_price'] ?? $listing->price }}"
                                                class="w-28 px-2.5 py-1 text-xs font-bold border border-[#E0E0E0] rounded-[4px] focus:border-[#2874F0]">
-                                        <button type="submit"
-                                                class="px-3 py-1 rounded-[4px] bg-[#2874F0] hover:bg-[#1E5BC6] text-white text-[11px] font-bold transition">
-                                            Update Price
+                                        <button type="submit" :disabled="submitting"
+                                                class="px-3 py-1 rounded-[4px] bg-[#2874F0] hover:bg-[#1E5BC6] text-white text-[11px] font-bold transition disabled:opacity-60">
+                                            <span x-text="submitting ? 'Saving...' : 'Update Price'"></span>
                                         </button>
                                     </form>
                                 </div>

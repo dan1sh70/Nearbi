@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Web\Admin;
 
 use App\Events\ShopStatusChanged;
 use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponse;
 use App\Models\Shop;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -12,6 +14,7 @@ use Illuminate\View\View;
 
 class ShopController extends Controller
 {
+    use ApiResponse;
     public function index(Request $request): View
     {
         $status = $request->query('status');
@@ -31,7 +34,7 @@ class ShopController extends Controller
         return view('admin.shops.show', compact('shop'));
     }
 
-    public function approve(Shop $shop): RedirectResponse
+    public function approve(Request $request, Shop $shop): JsonResponse|RedirectResponse
     {
         $shop->update([
             'verification_status' => 'approved',
@@ -43,10 +46,15 @@ class ShopController extends Controller
         Cache::increment('nearbi_search_version');
         event(new ShopStatusChanged($shop->fresh(), 'approved'));
 
-        return back()->with('success', "Shop \"{$shop->name}\" approved.");
+        return $this->successResponse($request, __('messages.admin.shop_approved', ['name' => $shop->name]), [
+            'id' => $shop->id,
+            'verification_status' => 'approved',
+            'is_verified' => true,
+            'is_active' => true,
+        ]);
     }
 
-    public function reject(Request $request, Shop $shop): RedirectResponse
+    public function reject(Request $request, Shop $shop): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:500'],
@@ -62,14 +70,26 @@ class ShopController extends Controller
         Cache::increment('nearbi_search_version');
         event(new ShopStatusChanged($shop->fresh(), 'rejected', $data['reason']));
 
-        return back()->with('success', "Shop \"{$shop->name}\" rejected.");
+        return $this->successResponse($request, __('messages.admin.shop_rejected', ['name' => $shop->name]), [
+            'id' => $shop->id,
+            'verification_status' => 'rejected',
+            'is_verified' => false,
+            'is_active' => false,
+        ]);
     }
 
-    public function toggleActive(Shop $shop): RedirectResponse
+    public function toggleActive(Request $request, Shop $shop): JsonResponse|RedirectResponse
     {
         $shop->update(['is_active' => ! $shop->is_active]);
         Cache::increment('nearbi_search_version');
 
-        return back()->with('success', "Shop \"{$shop->name}\" status updated.");
+        $msg = $shop->is_active
+            ? __('messages.admin.shop_toggled_on', ['name' => $shop->name])
+            : __('messages.admin.shop_toggled_off', ['name' => $shop->name]);
+
+        return $this->successResponse($request, $msg, [
+            'id' => $shop->id,
+            'is_active' => (bool) $shop->is_active,
+        ]);
     }
 }
