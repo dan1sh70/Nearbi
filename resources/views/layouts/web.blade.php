@@ -202,6 +202,11 @@
 
                 <!-- Menu Links -->
                 <div class="divide-y divide-fk-border/60 border border-fk-border rounded-[4px]">
+                    <a href="{{ route('web.categories') }}"
+                       class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-fk-ink hover:bg-[#F0F5FF] transition">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-fk-blue"></i>
+                        <span>All Categories</span>
+                    </a>
                     <a href="{{ route('web.orders') }}"
                        class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-fk-ink hover:bg-[#F0F5FF] transition">
                         <i data-lucide="shopping-bag" class="w-4 h-4 text-fk-blue"></i>
@@ -293,20 +298,29 @@
     <!-- Sticky Bottom Navigation (sm & md screens only) -->
     <nav id="mobile-bottom-nav" aria-label="Quick navigation"
          class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-fk-border shadow-[0_-2px_10px_rgba(0,0,0,0.08)]">
-        <div class="grid grid-cols-3 h-14 max-w-md mx-auto">
+        <div class="grid grid-cols-4 h-14 max-w-md mx-auto">
             <a href="{{ route('web.home') }}"
                class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition {{ request()->routeIs('web.home') ? 'text-fk-blue' : 'text-fk-muted hover:text-fk-ink' }}">
                 @if (request()->routeIs('web.home'))
-                    <span class="absolute top-0 inset-x-6 h-0.5 bg-fk-blue rounded-b"></span>
+                    <span class="absolute top-0 inset-x-4 h-0.5 bg-fk-blue rounded-b"></span>
                 @endif
                 <i data-lucide="home" class="w-5 h-5"></i>
                 <span>Home</span>
             </a>
 
+            <a href="{{ route('web.categories') }}"
+               class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition {{ request()->routeIs('web.categories') ? 'text-fk-blue' : 'text-fk-muted hover:text-fk-ink' }}">
+                @if (request()->routeIs('web.categories'))
+                    <span class="absolute top-0 inset-x-4 h-0.5 bg-fk-blue rounded-b"></span>
+                @endif
+                <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                <span>Categories</span>
+            </a>
+
             <a href="{{ route('web.search') }}"
                class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition {{ request()->routeIs('web.search') ? 'text-fk-blue' : 'text-fk-muted hover:text-fk-ink' }}">
                 @if (request()->routeIs('web.search'))
-                    <span class="absolute top-0 inset-x-6 h-0.5 bg-fk-blue rounded-b"></span>
+                    <span class="absolute top-0 inset-x-4 h-0.5 bg-fk-blue rounded-b"></span>
                 @endif
                 <i data-lucide="search" class="w-5 h-5"></i>
                 <span>Search</span>
@@ -315,7 +329,7 @@
             <a href="{{ route('web.profile') }}"
                class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition {{ request()->routeIs('web.profile') ? 'text-fk-blue' : 'text-fk-muted hover:text-fk-ink' }}">
                 @if (request()->routeIs('web.profile'))
-                    <span class="absolute top-0 inset-x-6 h-0.5 bg-fk-blue rounded-b"></span>
+                    <span class="absolute top-0 inset-x-4 h-0.5 bg-fk-blue rounded-b"></span>
                 @endif
                 <i data-lucide="user-circle" class="w-5 h-5"></i>
                 <span>Profile</span>

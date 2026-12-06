@@ -14,6 +14,7 @@ use App\Http\Controllers\Web\Shopkeeper\PortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CustomerWebController::class, 'home'])->name('web.home');
+Route::get('/categories', [CustomerWebController::class, 'categories'])->name('web.categories');
 Route::get('/search', [CustomerWebController::class, 'search'])->name('web.search');
 Route::get('/products/{product}', [CustomerWebController::class, 'product'])->name('web.product');
 Route::get('/shops/{shop}', [CustomerWebController::class, 'shop'])->name('web.shop');
@@ -104,5 +105,9 @@ Route::prefix('shopkeeper')->name('shopkeeper.')->group(function () {
         Route::get('/orders', [PortalController::class, 'orders'])->name('orders');
         Route::patch('/orders/{order}/status', [PortalController::class, 'updateOrderStatus'])->name('orders.status');
         Route::patch('/orders/{order}/reject', [PortalController::class, 'rejectOrder'])->name('orders.reject');
+
+        Route::get('/subscribe', [PortalController::class, 'subscribe'])->name('subscribe');
+        Route::post('/subscribe', [PortalController::class, 'activateSubscription'])->name('subscribe.activate');
+        Route::post('/subscribe/cancel', [PortalController::class, 'cancelSubscription'])->name('subscribe.cancel');
     });
 });

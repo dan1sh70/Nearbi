@@ -73,6 +73,16 @@
                         <i data-lucide="upload-cloud" class="w-4 h-4 shrink-0"></i>
                         <span>Bulk Upload</span>
                     </a>
+                    <a href="{{ route('shopkeeper.subscribe') }}"
+                       class="flex items-center justify-between px-3 py-2.5 rounded-lg transition {{ request()->routeIs('shopkeeper.subscribe*') ? 'bg-[#2874F0] text-white font-semibold' : 'text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121]' }}">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="line-chart" class="w-4 h-4 shrink-0"></i>
+                            <span>Price Compare</span>
+                        </span>
+                        @if ($userShop && $userShop->hasActivePriceCompareSubscription())
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-[#388E3C]">PRO</span>
+                        @endif
+                    </a>
                     <a href="{{ route('shopkeeper.dashboard') }}#store-settings"
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#212121]/80 hover:bg-[#E0E0E0]/40 hover:text-[#212121] transition">
                         <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>

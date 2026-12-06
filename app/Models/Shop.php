@@ -37,6 +37,10 @@ class Shop extends Model
         'rejection_reason',
         'supports_ordering',
         'barcode_pricing_mode',
+        'is_price_compare_subscribed',
+        'price_compare_plan',
+        'price_compare_subscribed_at',
+        'price_compare_expires_at',
         'min_order_amount',
         'opening_time',
         'closing_time',
@@ -51,6 +55,9 @@ class Shop extends Model
             'is_verified' => 'boolean',
             'is_active' => 'boolean',
             'supports_ordering' => 'boolean',
+            'is_price_compare_subscribed' => 'boolean',
+            'price_compare_subscribed_at' => 'datetime',
+            'price_compare_expires_at' => 'datetime',
             'min_order_amount' => 'float',
             'working_days' => 'array',
         ];
@@ -200,5 +207,11 @@ class Shop extends Model
             $this->latitude,
             $this->longitude
         ));
+    }
+
+    public function hasActivePriceCompareSubscription(): bool
+    {
+        return (bool) $this->is_price_compare_subscribed
+            && ($this->price_compare_expires_at === null || $this->price_compare_expires_at->isFuture());
     }
 }

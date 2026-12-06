@@ -151,6 +151,41 @@ class CustomerWebController extends Controller
         return view('search', compact('loc'));
     }
 
+    public function categories(Request $request): View
+    {
+        $loc = $this->activeLocation($request);
+
+        $categories = Category::with([
+            'children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('name'),
+        ])
+            ->whereNull('parent_id')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->map(function (Category $cat) {
+                $catIds = $cat->children->pluck('id')->push($cat->id)->all();
+
+                $baseQuery = Product::with(['brand', 'category'])
+                    ->whereIn('category_id', $catIds)
+                    ->where('is_active', true)
+                    ->where('is_verified', true)
+                    ->whereHas('listings', fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock'));
+
+                $cat->products_count = (clone $baseQuery)->count();
+                $cat->preview_products = (clone $baseQuery)
+                    ->withCount(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')])
+                    ->withMin(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')], 'discounted_price')
+                    ->orderByDesc('listings_count')
+                    ->limit(4)
+                    ->get();
+
+                return $cat;
+            });
+
+        return view('categories', compact('categories', 'loc'));
+    }
+
     public function product(Request $request, Product $product, SearchService $searchService): View
     {
         if (! $product->is_active) {

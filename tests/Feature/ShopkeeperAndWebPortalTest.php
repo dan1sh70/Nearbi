@@ -590,5 +590,146 @@ class ShopkeeperAndWebPortalTest extends TestCase
             ->delete("/shopkeeper/listings/{$listing->id}")
             ->assertRedirect();
         $this->assertDatabaseMissing('shop_listings', ['id' => $listing->id]);
+
+        // Manual product upload without a barcode + keyup dropdowns present on listings page
+        $this->actingAs($sk)
+            ->get('/shopkeeper/listings?status=all')
+            ->assertOk()
+            ->assertSee('Add Without Barcode')
+            ->assertSee('filteredSuggestions');
+
+        $this->actingAs($sk)->post('/shopkeeper/listings/barcode-save', [
+            'barcode' => '',
+            'name' => 'Handmade Honey Jar',
+            'brand' => 'Local Apiary',
+            'category' => 'Spreads',
+            'unit' => '500g',
+            'description' => 'Raw forest honey without barcode',
+            'price' => 420,
+            'stock_quantity' => 15,
+        ])->assertRedirect();
+
+        $manualProduct = Product::where('name', 'Handmade Honey Jar')->firstOrFail();
+        $this->assertNull($manualProduct->barcode);
+        $this->assertDatabaseHas('shop_listings', [
+            'shop_id' => $shop->id,
+            'product_id' => $manualProduct->id,
+            'price' => 420,
+            'is_draft' => false,
+        ]);
+    }
+
+    public function test_shopkeeper_subscribe_page_and_competitor_price_comparison(): void
+    {
+        $sk1 = User::factory()->create(['role' => 'shopkeeper']);
+        $sk2 = User::factory()->create(['role' => 'shopkeeper']);
+
+        $shop1 = Shop::create([
+            'user_id' => $sk1->id,
+            'name' => 'Alpha Mart',
+            'address' => '1 Main St',
+            'city' => 'Bengaluru',
+            'latitude' => 12.9716,
+            'longitude' => 77.5946,
+            'is_verified' => true,
+            'is_active' => true,
+            'verification_status' => 'approved',
+        ]);
+
+        $shop2 = Shop::create([
+            'user_id' => $sk2->id,
+            'name' => 'Beta Bazaar',
+            'address' => '2 Main St',
+            'city' => 'Bengaluru',
+            'latitude' => 12.9750,
+            'longitude' => 77.5980,
+            'is_verified' => true,
+            'is_active' => true,
+            'verification_status' => 'approved',
+        ]);
+
+        $cat = Category::first() ?? Category::create(['name' => 'Groceries', 'slug' => 'groceries', 'is_active' => true]);
+        $product = Product::withoutSyncingToSearch(fn () => Product::create([
+            'category_id' => $cat->id,
+            'name' => 'Organic Basmati Rice',
+            'unit' => '1 kg',
+            'is_active' => true,
+            'is_verified' => true,
+        ]));
+
+        ShopListing::create([
+            'shop_id' => $shop1->id,
+            'product_id' => $product->id,
+            'price' => 160,
+            'discount_type' => 'none',
+            'discount_value' => 0,
+            'stock_quantity' => 10,
+            'stock_status' => 'in_stock',
+            'is_active' => true,
+            'is_draft' => false,
+        ]);
+
+        ShopListing::create([
+            'shop_id' => $shop2->id,
+            'product_id' => $product->id,
+            'price' => 135,
+            'discount_type' => 'none',
+            'discount_value' => 0,
+            'stock_quantity' => 20,
+            'stock_status' => 'in_stock',
+            'is_active' => true,
+            'is_draft' => false,
+        ]);
+
+        // Before subscribing, competitor prices are locked behind subscription plans
+        $this->actingAs($sk1)
+            ->get('/shopkeeper/subscribe')
+            ->assertOk()
+            ->assertSee('Subscription Required')
+            ->assertSee('Subscribe Monthly')
+            ->assertDontSee('Beta Bazaar');
+
+        // Activate monthly subscription
+        $this->actingAs($sk1)
+            ->post('/shopkeeper/subscribe', ['plan' => 'monthly'])
+            ->assertRedirect('/shopkeeper/subscribe');
+
+        $this->assertTrue($shop1->fresh()->hasActivePriceCompareSubscription());
+
+        // After subscribing, competitor prices and difference vs lowest are visible
+        $this->actingAs($sk1)
+            ->get('/shopkeeper/subscribe')
+            ->assertOk()
+            ->assertSee('Organic Basmati Rice')
+            ->assertSee('Beta Bazaar')
+            ->assertSee('135.00')
+            ->assertSee('+₹25.00 higher');
+
+        // Cancel subscription
+        $this->actingAs($sk1)
+            ->post('/shopkeeper/subscribe/cancel')
+            ->assertRedirect('/shopkeeper/subscribe');
+
+        $this->assertFalse($shop1->fresh()->hasActivePriceCompareSubscription());
+    }
+
+    public function test_public_categories_page_and_mobile_bottom_nav(): void
+    {
+        $cat = Category::firstOrCreate(
+            ['slug' => 'groceries-staples'],
+            ['name' => 'Groceries & Staples', 'is_active' => true, 'sort_order' => 1]
+        );
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('id="mobile-bottom-nav"', false)
+            ->assertSee('/categories', false)
+            ->assertSee('View All')
+            ->assertSee('Categories');
+
+        $this->get('/categories')
+            ->assertOk()
+            ->assertSee('All Categories')
+            ->assertSee($cat->name);
     }
 }

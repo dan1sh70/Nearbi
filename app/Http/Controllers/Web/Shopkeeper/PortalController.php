@@ -331,13 +331,53 @@ class PortalController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'unit']);
 
-        return view('shopkeeper.listings', compact('shop', 'listings', 'products', 'draftsCount', 'statusFilter'));
+        $brandSuggestions = Brand::where('is_active', true)
+            ->orderBy('name')
+            ->pluck('name')
+            ->unique()
+            ->values();
+
+        $categorySuggestions = Category::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->pluck('name')
+            ->unique()
+            ->values();
+
+        $defaultUnits = [
+            '50g', '100g', '200g', '250g', '500g', '1 kg', '2 kg', '5 kg',
+            '100ml', '200ml', '250ml', '500ml', '1 L', '2 L',
+            '1 pc', '6 pcs', '12 pcs', '1 pack', '1 box',
+            '100 pages', '172 pages', '200 pages', '300 pages',
+        ];
+        $dbUnits = Product::whereNotNull('unit')
+            ->where('unit', '!=', '')
+            ->distinct()
+            ->orderBy('unit')
+            ->pluck('unit')
+            ->all();
+        $unitSuggestions = collect(array_merge($dbUnits, $defaultUnits))
+            ->map(fn ($u) => trim((string) $u))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return view('shopkeeper.listings', compact(
+            'shop',
+            'listings',
+            'products',
+            'draftsCount',
+            'statusFilter',
+            'brandSuggestions',
+            'categorySuggestions',
+            'unitSuggestions'
+        ));
     }
 
     public function barcodeLookup(Request $request, BarcodeLookupService $lookupService): JsonResponse
     {
         $data = $request->validate([
-            'barcode' => ['required', 'string', 'max:64'],
+            'barcode' => ['nullable', 'string', 'max:64'],
         ]);
 
         return response()->json($lookupService->lookup($data['barcode']));
@@ -369,7 +409,7 @@ class PortalController extends Controller
         }
 
         $data = $request->validate([
-            'barcode' => ['required', 'string', 'max:64'],
+            'barcode' => ['nullable', 'string', 'max:64'],
             'product_id' => ['nullable', 'integer', 'exists:products,id'],
             'name' => ['required', 'string', 'max:200'],
             'brand' => ['nullable', 'string', 'max:100'],
@@ -391,9 +431,10 @@ class PortalController extends Controller
             return back()->withErrors(['price' => 'Please enter a valid price greater than 0, or save as draft.']);
         }
 
+        $barcode = trim((string) ($data['barcode'] ?? '')) ?: null;
         $productId = $data['product_id'] ?? null;
         if (! $productId) {
-            $existing = Product::where('barcode', $data['barcode'])->first();
+            $existing = $barcode ? Product::where('barcode', $barcode)->first() : null;
             if ($existing) {
                 $productId = $existing->id;
             } else {
@@ -452,13 +493,15 @@ class PortalController extends Controller
                     'name' => $data['name'],
                     'description' => $data['description'] ?? null,
                     'unit' => $data['unit'] ?? null,
-                    'barcode' => $data['barcode'],
+                    'barcode' => $barcode,
                     'images' => $imageUrl ? [$imageUrl] : [],
                     'is_active' => true,
                     'is_verified' => true,
                     'created_by' => $request->user()->id,
                 ]));
-                Cache::forget("barcode_lookup_ext_{$data['barcode']}");
+                if ($barcode) {
+                    Cache::forget("barcode_lookup_ext_{$barcode}");
+                }
                 $productId = $product->id;
             }
         }
@@ -741,5 +784,183 @@ class PortalController extends Controller
         $orderService->rejectByShopkeeper($order, $data['reason']);
 
         return back()->with('success', "Order #{$order->order_number} rejected.");
+    }
+
+    public function subscribe(Request $request): View
+    {
+        $shop = $request->user()->shop;
+        $isSubscribed = $shop ? $shop->hasActivePriceCompareSubscription() : false;
+        $search = trim((string) $request->query('q', ''));
+        $filter = (string) $request->query('filter', 'all');
+
+        $otherShopsCount = Shop::where('is_active', true)
+            ->where('is_verified', true)
+            ->when($shop, fn ($q) => $q->where('id', '!=', $shop->id))
+            ->count();
+
+        $comparisons = collect();
+        $stats = [
+            'total' => 0,
+            'with_competitors' => 0,
+            'higher' => 0,
+            'lowest' => 0,
+        ];
+
+        if ($shop && $isSubscribed) {
+            $ownListingsQuery = $shop->listings()
+                ->with(['product.brand', 'product.category'])
+                ->orderByDesc('updated_at');
+
+            if ($search !== '') {
+                $ownListingsQuery->whereHas('product', function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhereHas('brand', fn ($bq) => $bq->where('name', 'like', "%{$search}%"));
+                });
+            }
+
+            $ownListings = $ownListingsQuery->get();
+            $productIds = $ownListings->pluck('product_id')->unique()->values();
+
+            $competitorGroups = $productIds->isEmpty()
+                ? collect()
+                : ShopListing::query()
+                    ->with('shop:id,name,city,latitude,longitude,is_active,is_verified')
+                    ->whereIn('product_id', $productIds)
+                    ->where('shop_id', '!=', $shop->id)
+                    ->where('is_active', true)
+                    ->where('is_draft', false)
+                    ->whereHas('shop', fn ($q) => $q->where('is_active', true)->where('is_verified', true))
+                    ->get()
+                    ->groupBy('product_id');
+
+            $allRows = $ownListings->map(function (ShopListing $listing) use ($competitorGroups, $shop) {
+                $yourPrice = (float) $listing->discounted_price;
+                $competitors = ($competitorGroups->get($listing->product_id) ?? collect())
+                    ->map(function (ShopListing $comp) use ($shop) {
+                        return [
+                            'shop_id' => $comp->shop_id,
+                            'shop_name' => $comp->shop?->name ?? 'Nearby Shop',
+                            'city' => $comp->shop?->city,
+                            'price' => (float) $comp->discounted_price,
+                            'stock_status' => $comp->stock_status,
+                            'distance_km' => $this->distanceKm(
+                                $shop->latitude,
+                                $shop->longitude,
+                                $comp->shop?->latitude,
+                                $comp->shop?->longitude
+                            ),
+                        ];
+                    })
+                    ->sortBy('price')
+                    ->values();
+
+                $minPrice = $competitors->isNotEmpty() ? (float) $competitors->min('price') : null;
+                $maxPrice = $competitors->isNotEmpty() ? (float) $competitors->max('price') : null;
+                $avgPrice = $competitors->isNotEmpty() ? round((float) $competitors->avg('price'), 2) : null;
+                $diff = $minPrice !== null ? round($yourPrice - $minPrice, 2) : null;
+
+                $position = 'unique';
+                if ($diff !== null) {
+                    if ($diff > 0.009) {
+                        $position = 'higher';
+                    } elseif ($diff < -0.009) {
+                        $position = 'lowest';
+                    } else {
+                        $position = 'matched';
+                    }
+                }
+
+                return [
+                    'listing' => $listing,
+                    'product' => $listing->product,
+                    'your_price' => $yourPrice,
+                    'competitors' => $competitors,
+                    'min_price' => $minPrice,
+                    'max_price' => $maxPrice,
+                    'avg_price' => $avgPrice,
+                    'lowest_shop_name' => $competitors->first()['shop_name'] ?? null,
+                    'diff_vs_min' => $diff,
+                    'position' => $position,
+                ];
+            });
+
+            $stats = [
+                'total' => $allRows->count(),
+                'with_competitors' => $allRows->filter(fn ($r) => $r['competitors']->isNotEmpty())->count(),
+                'higher' => $allRows->where('position', 'higher')->count(),
+                'lowest' => $allRows->where('position', 'lowest')->count(),
+            ];
+
+            $comparisons = match ($filter) {
+                'higher' => $allRows->where('position', 'higher')->values(),
+                'lower' => $allRows->where('position', 'lowest')->values(),
+                'matched' => $allRows->where('position', 'matched')->values(),
+                default => $allRows->values(),
+            };
+        }
+
+        return view('shopkeeper.subscribe', compact(
+            'shop',
+            'isSubscribed',
+            'otherShopsCount',
+            'comparisons',
+            'stats',
+            'search',
+            'filter'
+        ));
+    }
+
+    public function activateSubscription(Request $request): RedirectResponse
+    {
+        $shop = $request->user()->shop;
+        if (! $shop) {
+            return back()->withErrors(['shop' => 'Please create your shop profile first before subscribing.']);
+        }
+
+        $data = $request->validate([
+            'plan' => ['required', 'in:monthly,yearly'],
+        ]);
+
+        $expiresAt = $data['plan'] === 'yearly' ? now()->addYear() : now()->addMonth();
+
+        $shop->update([
+            'is_price_compare_subscribed' => true,
+            'price_compare_plan' => $data['plan'],
+            'price_compare_subscribed_at' => now(),
+            'price_compare_expires_at' => $expiresAt,
+        ]);
+
+        return redirect()
+            ->route('shopkeeper.subscribe')
+            ->with('success', 'Subscription activated! You can now compare your prices with other shops on Nearbi.');
+    }
+
+    public function cancelSubscription(Request $request): RedirectResponse
+    {
+        $shop = $request->user()->shop;
+        if ($shop) {
+            $shop->update([
+                'is_price_compare_subscribed' => false,
+                'price_compare_expires_at' => now(),
+            ]);
+        }
+
+        return redirect()
+            ->route('shopkeeper.subscribe')
+            ->with('success', 'Price comparison subscription cancelled.');
+    }
+
+    private function distanceKm(?float $lat1, ?float $lng1, ?float $lat2, ?float $lng2): ?float
+    {
+        if ($lat1 === null || $lng1 === null || $lat2 === null || $lng2 === null) {
+            return null;
+        }
+
+        $earthRadius = 6371;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return round($earthRadius * 2 * asin(min(1.0, sqrt($a))), 1);
     }
 }

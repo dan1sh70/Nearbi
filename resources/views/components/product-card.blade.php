@@ -18,8 +18,8 @@
             <img src="{{ $product->images[0] }}" alt="{{ $product->name }}"
                 loading="lazy" decoding="async"
                 x-init="imgLoaded = $el.complete && $el.naturalWidth > 0"
-                     x-on:load="imgLoaded = true"
-                     x-on:error="imgLoaded = true"
+                x-on:load="imgLoaded = true"
+                x-on:error="imgLoaded = true"
                 :class="imgLoaded ? 'opacity-100' : 'opacity-0'"
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
             @else
@@ -60,11 +60,11 @@
             <div class="flex items-center gap-1.5 text-xs text-fk-muted mt-auto pt-0.5 truncate">
                 <i data-lucide="store" class="w-3.5 h-3.5 text-fk-blue shrink-0"></i>
                 @if ($shopCount)
-                    <span class="font-medium text-fk-ink truncate">{{ $shopCount }} {{ Str::plural('shop', $shopCount) }} nearby</span>
+                <span class="font-medium text-fk-ink truncate">{{ $shopCount }} {{ Str::plural('shop', $shopCount) }} nearby</span>
                 @elseif ($shopName)
-                    <span class="font-medium text-fk-ink truncate">{{ $shopName }}</span>
+                <span class="font-medium text-fk-ink truncate">{{ $shopName }}</span>
                 @else
-                    <span class="font-medium text-fk-ink truncate">{{ $product->brand?->name ?? 'Verified Store' }}</span>
+                <span class="font-medium text-fk-ink truncate">{{ $product->brand?->name ?? 'Verified Store' }}</span>
                 @endif
             </div>
         </div>

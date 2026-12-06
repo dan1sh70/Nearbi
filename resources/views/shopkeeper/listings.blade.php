@@ -55,11 +55,18 @@
                         </h2>
                         <p class="text-xs text-[#878787]">Fetches product name, brand, unit, description &amp; image automatically via free barcode databases (Open Food Facts / UPCitemdb).</p>
                     </div>
-                    <button type="button" @click="toggleCamera()"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E0E0E0] bg-[#F0F5FF] text-[#2874F0] text-xs font-bold hover:bg-blue-100/70 transition">
-                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                        <span x-text="cameraOpen ? 'Stop Camera' : 'Camera Scan'"></span>
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" @click="startManualEntry()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E0E0E0] bg-white text-[#212121] text-xs font-bold hover:bg-[#F1F3F6] transition">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-[#FB641B]"></i>
+                            <span>Add Without Barcode</span>
+                        </button>
+                        <button type="button" @click="toggleCamera()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E0E0E0] bg-[#F0F5FF] text-[#2874F0] text-xs font-bold hover:bg-blue-100/70 transition">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                            <span x-text="cameraOpen ? 'Stop Camera' : 'Camera Scan'"></span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Camera Preview with Red -> Green Barcode Target Rectangle -->
@@ -107,7 +114,6 @@
                     @csrf
                     <input type="hidden" name="barcode" :value="product.barcode">
                     <input type="hidden" name="product_id" :value="product.product_id || ''">
-                    <input type="hidden" name="description" :value="product.description || ''">
                     <input type="hidden" name="image" :value="product.image || ''">
                     <input type="hidden" name="save_as_draft" :value="saveAsDraft ? 1 : 0">
 
@@ -136,25 +142,66 @@
                                 <input type="text" name="name" x-model="product.name" required placeholder="e.g. Classmate Notebook 172 Pages"
                                        class="w-full px-3 py-2 text-sm font-semibold border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
                             </div>
-                            <div>
+                            <div class="relative">
                                 <label class="block text-[11px] font-semibold text-[#878787] mb-1">Brand</label>
-                                <input type="text" name="brand" x-model="product.brand" placeholder="e.g. Classmate"
+                                <input type="text" name="brand" x-model="product.brand" autocomplete="off"
+                                       @focus="openDropdown('brand')" @keyup="openDropdown('brand')" @keydown.escape="closeDropdown('brand')" @blur="closeDropdown('brand')"
+                                       placeholder="e.g. Classmate"
                                        class="w-full px-3 py-1.5 text-xs border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
+                                <div x-show="dropdownOpen === 'brand' && filteredSuggestions('brand').length > 0"
+                                     x-cloak
+                                     class="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#E0E0E0] rounded-[4px] shadow-lg max-h-44 overflow-y-auto">
+                                    <template x-for="item in filteredSuggestions('brand')" :key="'brand-' + item">
+                                        <button type="button"
+                                                @mousedown.prevent="selectSuggestion('brand', item)"
+                                                class="w-full text-left px-3 py-1.5 text-xs text-[#212121] hover:bg-[#F1F5FF] hover:text-[#2874F0] transition border-b border-[#F5F5F5] last:border-b-0"
+                                                x-text="item"></button>
+                                    </template>
+                                </div>
                             </div>
-                            <div>
+                            <div class="relative">
                                 <label class="block text-[11px] font-semibold text-[#878787] mb-1">Unit / Pack Size</label>
-                                <input type="text" name="unit" x-model="product.unit" placeholder="e.g. 172 pages / 200g"
+                                <input type="text" name="unit" x-model="product.unit" autocomplete="off"
+                                       @focus="openDropdown('unit')" @keyup="openDropdown('unit')" @keydown.escape="closeDropdown('unit')" @blur="closeDropdown('unit')"
+                                       placeholder="e.g. 172 pages / 200g"
                                        class="w-full px-3 py-1.5 text-xs border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
+                                <div x-show="dropdownOpen === 'unit' && filteredSuggestions('unit').length > 0"
+                                     x-cloak
+                                     class="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#E0E0E0] rounded-[4px] shadow-lg max-h-44 overflow-y-auto">
+                                    <template x-for="item in filteredSuggestions('unit')" :key="'unit-' + item">
+                                        <button type="button"
+                                                @mousedown.prevent="selectSuggestion('unit', item)"
+                                                class="w-full text-left px-3 py-1.5 text-xs text-[#212121] hover:bg-[#F1F5FF] hover:text-[#2874F0] transition border-b border-[#F5F5F5] last:border-b-0"
+                                                x-text="item"></button>
+                                    </template>
+                                </div>
                             </div>
-                            <div>
+                            <div class="relative">
                                 <label class="block text-[11px] font-semibold text-[#878787] mb-1">Category (Auto)</label>
-                                <input type="text" name="category" x-model="product.category" placeholder="Auto-detected or type..."
+                                <input type="text" name="category" x-model="product.category" autocomplete="off"
+                                       @focus="openDropdown('category')" @keyup="openDropdown('category')" @keydown.escape="closeDropdown('category')" @blur="closeDropdown('category')"
+                                       placeholder="Auto-detected or type..."
                                        class="w-full px-3 py-1.5 text-xs border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
+                                <div x-show="dropdownOpen === 'category' && filteredSuggestions('category').length > 0"
+                                     x-cloak
+                                     class="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#E0E0E0] rounded-[4px] shadow-lg max-h-44 overflow-y-auto">
+                                    <template x-for="item in filteredSuggestions('category')" :key="'cat-' + item">
+                                        <button type="button"
+                                                @mousedown.prevent="selectSuggestion('category', item)"
+                                                class="w-full text-left px-3 py-1.5 text-xs text-[#212121] hover:bg-[#F1F5FF] hover:text-[#2874F0] transition border-b border-[#F5F5F5] last:border-b-0"
+                                                x-text="item"></button>
+                                    </template>
+                                </div>
                             </div>
                             <div class="sm:col-span-3 text-xs text-[#878787]">
-                                Barcode: <strong class="font-mono text-[#212121]" x-text="product.barcode"></strong>
+                                Barcode: <strong class="font-mono text-[#212121]" x-text="product.barcode || 'None (Manual Upload)'"></strong>
                             </div>
-                            <div x-show="product.description" class="sm:col-span-3 text-xs text-[#878787] line-clamp-2" x-text="product.description"></div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-semibold text-[#878787] mb-1">Description (Optional)</label>
+                                <input type="text" name="description" x-model="product.description"
+                                       placeholder="Short product details, flavour, or pack info..."
+                                       class="w-full px-3 py-1.5 text-xs border border-[#E0E0E0] rounded-[4px] bg-white focus:border-[#2874F0]">
+                            </div>
                         </div>
 
                         <div class="pt-3 border-t border-[#E0E0E0] grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
@@ -186,30 +233,6 @@
                     </div>
                 </form>
             </section>
-
-            <!-- Manual Add from Catalogue -->
-            <div class="bg-white rounded-[4px] border border-[#E0E0E0] p-5">
-                <h2 class="font-bold text-[#212121] mb-3 text-sm">Add / Update Listing from Catalogue</h2>
-                <form method="POST" action="{{ route('shopkeeper.listings.store') }}" class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-sm">
-                    @csrf
-                    <select name="product_id" required class="sm:col-span-2 px-3 py-2 border border-[#E0E0E0] rounded-[4px] text-sm">
-                        <option value="">Select Product</option>
-                        @foreach ($products as $p)
-                            <option value="{{ $p->id }}">{{ $p->name }} {{ $p->unit ? "({$p->unit})" : '' }}</option>
-                        @endforeach
-                    </select>
-                    <input type="number" step="0.01" name="price" placeholder="Price (₹)" required class="px-3 py-2 border border-[#E0E0E0] rounded-[4px]">
-                    <input type="number" name="stock_quantity" placeholder="Stock Qty" required class="px-3 py-2 border border-[#E0E0E0] rounded-[4px]">
-                    <select name="discount_type" class="px-3 py-2 border border-[#E0E0E0] rounded-[4px]">
-                        <option value="none">No Discount</option>
-                        <option value="percent">% Off</option>
-                        <option value="flat">Flat ₹ Off</option>
-                    </select>
-                    <button type="submit" class="py-2 px-4 bg-[#2874F0] text-white rounded-[4px] hover:bg-[#1E5BC6] font-bold text-xs uppercase">
-                        Save Listing
-                    </button>
-                </form>
-            </div>
 
             <!-- Inventory Product Cards Grid (Same Card Style as Main Platform + Edit Price) -->
             <div class="bg-white rounded-[4px] border border-[#E0E0E0] overflow-hidden">
@@ -365,6 +388,12 @@
                 cameraStatus: 'Place barcode inside the red rectangle',
                 stream: null,
                 codeReader: null,
+                dropdownOpen: null,
+                suggestions: {
+                    brand: @js($brandSuggestions ?? []),
+                    unit: @js($unitSuggestions ?? []),
+                    category: @js($categorySuggestions ?? []),
+                },
                 product: {
                     product_id: null,
                     barcode: '',
@@ -375,6 +404,48 @@
                     description: '',
                     image: '',
                     source: '',
+                },
+                openDropdown(field) {
+                    this.dropdownOpen = field;
+                },
+                closeDropdown(field) {
+                    if (this.dropdownOpen === field) {
+                        this.dropdownOpen = null;
+                    }
+                },
+                selectSuggestion(field, value) {
+                    this.product[field] = value;
+                    this.dropdownOpen = null;
+                },
+                startManualEntry() {
+                    this.stopCamera();
+                    this.errorMsg = '';
+                    this.barcode = '';
+                    this.fetched = true;
+                    this.product = {
+                        product_id: null,
+                        barcode: '',
+                        name: '',
+                        brand: '',
+                        category: '',
+                        unit: '',
+                        description: '',
+                        image: '',
+                        source: 'Manual Entry',
+                    };
+                },
+                filteredSuggestions(field) {
+                    const list = this.suggestions[field] || [];
+                    const q = (this.product[field] || '').trim().toLowerCase();
+                    if (!q) return list.slice(0, 12);
+                    const starts = [];
+                    const contains = [];
+                    for (const item of list) {
+                        const lower = item.toLowerCase();
+                        if (lower.startsWith(q)) starts.push(item);
+                        else if (lower.includes(q)) contains.push(item);
+                    }
+                    return starts.concat(contains).slice(0, 12);
                 },
                 async lookup() {
                     const code = this.barcode.trim();

@@ -13,40 +13,53 @@
             <!-- Flipkart Signature Horizontal Category + Subcategory Strip (No X-Axis Overflow) -->
             <section aria-label="Categories" x-data="{ activeCat: null }" @mouseleave="activeCat = null"
                      class="bg-white shadow-[0_1px_1px_0_rgba(0,0,0,0.08)] rounded-[2px] relative">
-                <div class="px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-6 overflow-x-auto">
-                    @php
-                        $iconMap = [
-                            'groceries-staples' => 'shopping-basket',
-                            'pharmacy-health' => 'pill',
-                            'electronics-accessories' => 'smartphone',
-                            'personal-care' => 'sparkles',
-                            'beverages' => 'coffee',
-                            'household-cleaning' => 'home',
-                            'stationery-office' => 'pen-tool',
-                            'baby-pet-care' => 'heart',
-                        ];
-                    @endphp
-                    @foreach ($categories as $cat)
-                        <div class="shrink-0 min-w-[72px] sm:min-w-[88px] text-center"
-                             @mouseenter="activeCat = {{ $cat->children->isNotEmpty() ? $cat->id : 'null' }}">
-                            <a href="{{ route('web.search', ['q' => Str::before($cat->name, ' '), 'category_id' => $cat->id]) }}"
-                               class="flex flex-col items-center gap-1.5 group">
-                                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#F0F5FF] overflow-hidden flex items-center justify-center text-fk-blue group-hover:bg-fk-blue group-hover:text-white transition">
-                                    @if ($cat->image)
-                                        <img src="{{ $cat->image }}" alt="{{ $cat->name }}" loading="lazy" decoding="async" class="w-full h-full object-cover">
-                                    @else
-                                        <i data-lucide="{{ $iconMap[$cat->slug] ?? 'tag' }}" class="w-5 h-5"></i>
-                                    @endif
-                                </div>
-                                <span class="text-xs font-semibold text-fk-ink group-hover:text-fk-blue leading-tight inline-flex items-center gap-0.5">
-                                    {{ Str::before($cat->name, ' &') }}
-                                    @if ($cat->children->isNotEmpty())
-                                        <i data-lucide="chevron-down" class="w-3 h-3 text-fk-muted"></i>
-                                    @endif
-                                </span>
-                            </a>
-                        </div>
-                    @endforeach
+                <div class="flex items-center">
+                    <div class="flex-1 min-w-0 px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-6 overflow-x-auto">
+                        @php
+                            $iconMap = [
+                                'groceries-staples' => 'shopping-basket',
+                                'pharmacy-health' => 'pill',
+                                'electronics-accessories' => 'smartphone',
+                                'personal-care' => 'sparkles',
+                                'beverages' => 'coffee',
+                                'household-cleaning' => 'home',
+                                'stationery-office' => 'pen-tool',
+                                'baby-pet-care' => 'heart',
+                            ];
+                        @endphp
+                        @foreach ($categories as $cat)
+                            <div class="shrink-0 min-w-[72px] sm:min-w-[88px] text-center"
+                                 @mouseenter="activeCat = {{ $cat->children->isNotEmpty() ? $cat->id : 'null' }}">
+                                <a href="{{ route('web.search', ['q' => Str::before($cat->name, ' '), 'category_id' => $cat->id]) }}"
+                                   class="flex flex-col items-center gap-1.5 group">
+                                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#F0F5FF] overflow-hidden flex items-center justify-center text-fk-blue group-hover:bg-fk-blue group-hover:text-white transition">
+                                        @if ($cat->image)
+                                            <img src="{{ $cat->image }}" alt="{{ $cat->name }}" loading="lazy" decoding="async" class="w-full h-full object-cover">
+                                        @else
+                                            <i data-lucide="{{ $iconMap[$cat->slug] ?? 'tag' }}" class="w-5 h-5"></i>
+                                        @endif
+                                    </div>
+                                    <span class="text-xs font-semibold text-fk-ink group-hover:text-fk-blue leading-tight inline-flex items-center gap-0.5">
+                                        {{ Str::before($cat->name, ' &') }}
+                                        @if ($cat->children->isNotEmpty())
+                                            <i data-lucide="chevron-down" class="w-3 h-3 text-fk-muted"></i>
+                                        @endif
+                                    </span>
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <!-- Fixed View All Categories (does not scroll with categories) -->
+                    <div class="shrink-0 px-3 sm:px-4 py-2.5 sm:py-3 border-l border-fk-border/70 bg-white text-center">
+                        <a href="{{ route('web.categories') }}"
+                           class="flex flex-col items-center gap-1.5 group min-w-[56px] sm:min-w-[68px]">
+                            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#F0F5FF] border border-fk-blue/25 flex items-center justify-center text-fk-blue group-hover:bg-fk-blue group-hover:text-white transition">
+                                <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-bold text-fk-blue leading-tight">View All</span>
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Full-width Subcategory Tray (never overflows horizontally) -->
