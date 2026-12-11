@@ -8,7 +8,10 @@ use App\Models\Shop;
 use App\Models\ShopListing;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DashboardAjaxApiTest extends TestCase
@@ -305,5 +308,55 @@ class DashboardAjaxApiTest extends TestCase
             ->deleteJson("/admin/utm/{$utmId}")
             ->assertOk()
             ->assertJsonPath('data.id', $utmId);
+    }
+
+    public function test_audit_hardening_rate_limit_view_dedup_public_storage_and_form_requests(): void
+    {
+        Storage::fake('public');
+        Notification::fake();
+
+        [$sk, $shop] = $this->createVerifiedShopkeeper();
+
+        // 1. Shop view deduplication: visiting twice in one session increments views_count once
+        $this->get("/shops/{$shop->slug}")->assertOk();
+        $this->get("/shops/{$shop->slug}")->assertOk();
+        $this->assertEquals(1, $shop->fresh()->views_count);
+
+        // 2. Guest rating endpoint is rate limited (10/min)
+        for ($i = 0; $i < 10; $i++) {
+            $this->post("/shops/{$shop->slug}/rate", ['rating' => 5])->assertRedirect();
+        }
+        $this->post("/shops/{$shop->slug}/rate", ['rating' => 5])->assertStatus(429);
+
+        // 3. Product & Ad uploads store files on public disk (/storage/...)
+        $prodImg = UploadedFile::fake()->image('item.jpg', 200, 200);
+        $prodRes = $this->actingAs($sk)
+            ->post('/shopkeeper/listings/barcode-save', [
+                'name' => 'Storage Disk Honey',
+                'price' => 250,
+                'stock_quantity' => 5,
+                'image_file' => $prodImg,
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(201);
+
+        $savedImageUrl = $prodRes->json('data.listing.image');
+        $this->assertStringStartsWith('/storage/products/', $savedImageUrl);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $savedImageUrl));
+
+        // 4. FormRequests return human validation messages
+        $this->actingAs($sk)
+            ->postJson('/shopkeeper/shop', ['name' => ''])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.name.0', __('messages.validation.shop_name_required'));
+
+        $this->actingAs($sk)
+            ->postJson('/shopkeeper/ads', ['title' => '', 'destination_type' => 'storefront', 'placement' => 'right'])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.title.0', __('messages.validation.ad_title_required'));
+
+        $this->actingAs($sk)
+            ->postJson('/shopkeeper/upload/csv', [])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.file.0', __('messages.validation.upload_file_required'));
     }
 }

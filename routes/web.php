@@ -18,8 +18,12 @@ Route::get('/categories', [CustomerWebController::class, 'categories'])->name('w
 Route::get('/search', [CustomerWebController::class, 'search'])->name('web.search');
 Route::get('/products/{product}', [CustomerWebController::class, 'product'])->name('web.product');
 Route::get('/shops/{shop}', [CustomerWebController::class, 'shop'])->name('web.shop');
-Route::post('/shops/{shop}/rate', [CustomerWebController::class, 'rateShop'])->name('web.shop.rate');
-Route::post('/location', [CustomerWebController::class, 'setLocation'])->name('web.location.update');
+Route::post('/shops/{shop}/rate', [CustomerWebController::class, 'rateShop'])
+    ->middleware('throttle:10,1')
+    ->name('web.shop.rate');
+Route::post('/location', [CustomerWebController::class, 'setLocation'])
+    ->middleware('throttle:30,1')
+    ->name('web.location.update');
 Route::get('/ads/{ad}/visit', [CustomerWebController::class, 'visitAd'])->name('web.ad.visit');
 Route::get('/my-orders', [CustomerWebController::class, 'orders'])->name('web.orders');
 Route::get('/profile', [CustomerWebController::class, 'profile'])->name('web.profile');

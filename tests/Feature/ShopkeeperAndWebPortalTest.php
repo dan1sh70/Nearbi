@@ -498,7 +498,7 @@ class ShopkeeperAndWebPortalTest extends TestCase
         $this->assertEquals('whatsapp', $ad->destination_type);
         $this->assertEquals('https://wa.me/919876543210?text=Hi%20Nearbi', $ad->target_url);
         $this->assertEquals('25-34', $ad->target_age_group);
-        $this->assertStringStartsWith('/uploads/ads/', $ad->image_url);
+        $this->assertStringStartsWith('/storage/ads/', $ad->image_url);
 
         $this->get("/ads/{$ad->id}/visit")->assertRedirect('https://wa.me/919876543210?text=Hi%20Nearbi');
         $this->assertEquals(1, $ad->fresh()->clicks);

@@ -15,6 +15,7 @@ use App\Services\SearchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class CustomerWebController extends Controller
@@ -155,33 +156,36 @@ class CustomerWebController extends Controller
     {
         $loc = $this->activeLocation($request);
 
-        $categories = Category::with([
-            'children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('name'),
-        ])
-            ->whereNull('parent_id')
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->map(function (Category $cat) {
-                $catIds = $cat->children->pluck('id')->push($cat->id)->all();
+        $version = Cache::get('nearbi_search_version', 1);
+        $categories = Cache::remember("nearbi_categories_directory_{$version}", 300, function () {
+            return Category::with([
+                'children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('name'),
+            ])
+                ->whereNull('parent_id')
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get()
+                ->map(function (Category $cat) {
+                    $catIds = $cat->children->pluck('id')->push($cat->id)->all();
 
-                $baseQuery = Product::with(['brand', 'category'])
-                    ->whereIn('category_id', $catIds)
-                    ->where('is_active', true)
-                    ->where('is_verified', true)
-                    ->whereHas('listings', fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock'));
+                    $baseQuery = Product::with(['brand', 'category'])
+                        ->whereIn('category_id', $catIds)
+                        ->where('is_active', true)
+                        ->where('is_verified', true)
+                        ->whereHas('listings', fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock'));
 
-                $cat->products_count = (clone $baseQuery)->count();
-                $cat->preview_products = (clone $baseQuery)
-                    ->withCount(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')])
-                    ->withMin(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')], 'discounted_price')
-                    ->orderByDesc('listings_count')
-                    ->limit(4)
-                    ->get();
+                    $cat->products_count = (clone $baseQuery)->count();
+                    $cat->preview_products = (clone $baseQuery)
+                        ->withCount(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')])
+                        ->withMin(['listings' => fn ($q) => $q->where('is_active', true)->where('stock_status', '!=', 'out_of_stock')], 'discounted_price')
+                        ->orderByDesc('listings_count')
+                        ->limit(4)
+                        ->get();
 
-                return $cat;
-            });
+                    return $cat;
+                });
+        });
 
         return view('categories', compact('categories', 'loc'));
     }
@@ -214,11 +218,16 @@ class CustomerWebController extends Controller
             abort(404);
         }
 
-        $shop->increment('views_count');
-        if ($shop->user && $request->user()?->id !== $shop->user_id) {
-            $visitorName = $request->user()?->name ?: 'A nearby shopper';
-            $locationLabel = $this->activeLocation($request)['label'] ?? $shop->city;
-            $shop->user->notify(new StoreVisitedNotification($shop, $visitorName, $locationLabel));
+        $viewSessionKey = "viewed_shop_{$shop->id}";
+        $lastViewedAt = (int) $request->session()->get($viewSessionKey, 0);
+        if (now()->timestamp - $lastViewedAt >= 1800) {
+            $shop->increment('views_count');
+            $request->session()->put($viewSessionKey, now()->timestamp);
+            if ($shop->user && $request->user()?->id !== $shop->user_id) {
+                $visitorName = $request->user()?->name ?: 'A nearby shopper';
+                $locationLabel = $this->activeLocation($request)['label'] ?? $shop->city;
+                $shop->user->notify(new StoreVisitedNotification($shop, $visitorName, $locationLabel));
+            }
         }
         $shop->loadCount('ratings')->loadAvg('ratings', 'rating');
         $rawBreakdown = $shop->ratings()

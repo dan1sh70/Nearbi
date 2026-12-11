@@ -7,6 +7,9 @@ use App\Http\Requests\Shopkeeper\BarcodeSaveRequest;
 use App\Http\Requests\Shopkeeper\BarcodeSettingsRequest;
 use App\Http\Requests\Shopkeeper\PublishListingRequest;
 use App\Http\Requests\Shopkeeper\SaveListingRequest;
+use App\Http\Requests\Shopkeeper\SaveShopRequest;
+use App\Http\Requests\Shopkeeper\StoreAdRequest;
+use App\Http\Requests\Shopkeeper\UploadCsvRequest;
 use App\Http\Traits\ApiResponse;
 use App\Jobs\SyncProductToSearch;
 use App\Models\Ad;
@@ -26,6 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -269,19 +273,9 @@ class PortalController extends Controller
         ]);
     }
 
-    public function saveShop(Request $request): JsonResponse|RedirectResponse
+    public function saveShop(SaveShopRequest $request): JsonResponse|RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'max:20'],
-            'address' => ['required', 'string'],
-            'city' => ['required', 'string', 'max:100'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'opening_time' => ['nullable', 'string'],
-            'closing_time' => ['nullable', 'string'],
-            'supports_ordering' => ['sometimes', 'boolean'],
-        ]);
+        $data = $request->validated();
 
         $user = $request->user();
         $shop = $user->shop;
@@ -532,14 +526,8 @@ class PortalController extends Controller
 
                 $imageUrl = trim((string) ($data['image'] ?? '')) ?: null;
                 if ($request->hasFile('image_file')) {
-                    $dir = public_path('uploads/products');
-                    if (! is_dir($dir)) {
-                        mkdir($dir, 0755, true);
-                    }
-                    $file = $request->file('image_file');
-                    $filename = 'prod_' . time() . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
-                    $file->move($dir, $filename);
-                    $imageUrl = '/uploads/products/' . $filename;
+                    $path = $request->file('image_file')->store('products', 'public');
+                    $imageUrl = '/storage/' . $path;
                 }
 
                 $product = Product::withoutSyncingToSearch(fn () => Product::create([
@@ -768,7 +756,7 @@ class PortalController extends Controller
         return view('shopkeeper.upload', compact('shop', 'uploadJobs'));
     }
 
-    public function uploadCsv(Request $request, UploadService $uploadService): JsonResponse|RedirectResponse
+    public function uploadCsv(UploadCsvRequest $request, UploadService $uploadService): JsonResponse|RedirectResponse
     {
         $shop = $request->user()->shop;
         if (! $shop || ! $shop->is_verified) {
@@ -777,7 +765,6 @@ class PortalController extends Controller
             ]);
         }
 
-        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240']]);
         $job = $uploadService->queueSpreadsheetImport($shop, $request->file('file'));
 
         return $this->successResponse($request, __('messages.upload.queued'), [
@@ -807,7 +794,7 @@ class PortalController extends Controller
         return view('shopkeeper.ads', compact('shop', 'ads', 'totalAdClicks', 'storeViews', 'productViews'));
     }
 
-    public function storeAd(Request $request): JsonResponse|RedirectResponse
+    public function storeAd(StoreAdRequest $request): JsonResponse|RedirectResponse
     {
         $shop = $request->user()->shop;
         if (! $shop) {
@@ -816,32 +803,12 @@ class PortalController extends Controller
             ]);
         }
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:150'],
-            'subtitle' => ['nullable', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'destination_type' => ['required', 'in:storefront,whatsapp,instagram,facebook,call,custom'],
-            'destination_value' => ['nullable', 'string', 'max:255'],
-            'whatsapp_message' => ['nullable', 'string', 'max:255'],
-            'target_url' => ['nullable', 'string', 'max:255'],
-            'placement' => ['required', 'in:left,right'],
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'target_location' => ['nullable', 'string', 'max:120'],
-            'target_age_group' => ['nullable', 'string', 'max:40'],
-            'target_religion' => ['nullable', 'string', 'max:60'],
-        ]);
+        $data = $request->validated();
 
         $imageUrl = 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80';
         if ($request->hasFile('image')) {
-            $dir = public_path('uploads/ads');
-            if (! is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            $file = $request->file('image');
-            $filename = 'ad_' . $shop->id . '_' . time() . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
-            $file->move($dir, $filename);
-            $imageUrl = '/uploads/ads/' . $filename;
+            $path = $request->file('image')->store('ads', 'public');
+            $imageUrl = '/storage/' . $path;
         }
 
         $destType = $data['destination_type'];
